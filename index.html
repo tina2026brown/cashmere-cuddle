@@ -72,57 +72,55 @@
       <section class="booking" id="book">
         <h2>Book a session in Las Vegas</h2>
         <p class="booking-intro">$128/hour. Pick a day and time that works for you, and I'll confirm by email.
-          <strong>You can also email me at: cashmere.2026.cuddle@gmail.com</strong></p>
+          <strong>You can also email me at: cashmere.2026.cuddle@gmail.com</strong>
+        </p>
 
         <!--
     data-netlify="true" lets Netlify collect submissions automatically
     once the site is deployed. The hidden "form-name" input is required for that.
   -->
-        <form class="booking-form" name="booking" method="POST" action="/thank-you.html" data-netlify="true"
-          netlify-honeypot="bot-field">
-          <input type="hidden" name="form-name" value="booking">
-
-          <!-- Spam trap: real people never see or fill this in -->
-          <p class="hidden-field">git
-            <label>Don't fill this out: <input name="bot-field"></label>
-          </p>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="name">User name</label>
-              <input type="text" id="name" name="name" autocomplete="name" required>
-            </div>
-
-            <div class="form-group">
-              <label for="email">Email</label>
-              <input type="email" id="email" name="email" autocomplete="email" required>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="date">Date</label>
-              <!-- Shows a calendar picker on desktop and a scroll wheel on phones -->
-              <input type="date" id="date" name="date" required>
-            </div>
-
-            <div class="form-group">
-              <label for="time">Time</label>
-
-              <input type="time" id="time" name="time" min="09:00" max="30:00" step="1800" required>
-              <small class="hint">Sessions available 7:00 AM – 11:00 PM</small>
-            </div>
-          </div>
-
+      <form name="booking" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="booking">
+      
+        <!-- Spam trap: real people never see or fill this in -->
+        <p class="hidden-field">
+          <label>Don't fill this out: <input name="bot-field"></label>
+        </p>
+      
+        <div class="form-row">
           <div class="form-group">
-            <label for="message">Message <span class="optional">(optional)</span></label>
-            <textarea id="message" name="message" rows="5"
-              placeholder="Anything you'd like me to know before we meet?"></textarea>
+            <label for="name">User name</label>
+            <input type="text" id="name" name="name" autocomplete="name" required>
           </div>
-
-          <button type="submit" class="submit-btn">Request appointment</button>
-
-        </form>
+      
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" required>
+          </div>
+        </div>
+      
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date">Date</label>
+            <!-- Shows a calendar picker on desktop and a scroll wheel on phones -->
+            <input type="date" id="date" name="date" required>
+          </div>
+      
+          <div class="form-group">
+            <label for="time">Time</label>
+            <input type="time" id="time" name="time" min="07:00" max="23:00" step="1800" required>
+            <small class="hint">Sessions available 7:00 AM – 11:00 PM</small>
+          </div>
+        </div>
+      
+        <div class="form-group">
+          <label for="message">Message <span class="optional">(optional)</span></label>
+          <textarea id="message" name="message" rows="5"
+            placeholder="Anything you'd like me to know before we meet?"></textarea>
+        </div>
+      
+        <button type="submit" class="submit-btn">Request appointment</button>
+      </form>
       </section>
     </div>
   </main>
