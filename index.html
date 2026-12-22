@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <link rel="stylesheet" href="css/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cashmere Cuddle | Platonic Cuddling in Las Vegas</title>
+  <meta name="description"
+    content="Cashmere Cuddle offers polite cuddles with added kindness. All sessions are tailored to make each person feel comfortable and appreciated.">
+  <link rel="canonical" href="https://cashmerecuddle.com/">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Cashmere Cuddle",
+    "url": "https://cashmerecuddle.com",
+    "logo : "https://cashmerecuddle.com/logo-cream.png",
+    "sameAs": [
+      "https://www.instagram.com/cashmerecuddle",
+      "https://www.tiktok.com/@cashmerecuddle"
+   ]
+  }
+</script>
+</head>
+
+<body>
+
+  <header class="site-header">
+    <a href="index.html" class="logo-link">
+      <img src="images/cashmere-cuddle-logo.png" alt="Cashmere Cuddle logo" class="logo">
+    </a>
+    <h1 class="title">
+      <span class="hearts" aria-hidden="true">
+        <span class="amber">♥</span><span class="blue">♥</span><span class="amber">♥</span>
+      </span>
+      Cashmere Cuddle
+      <span class="hearts" aria-hidden="true">
+        <span class="amber">♥</span><span class="blue">♥</span><span class="amber">♥</span>
+      </span>
+    </h1>
+    <!-- nav>
+    <ul>
+    <li><a href="login.html">Login</a></li>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="sign-up.html">Sign up</a></li>
+      <li><a href="cashmere.2026.cuddle@gmail.com">Contact</a></li>
+    </ul>
+    </nav> -->
+  </header>
+
+  <main class="intro">
+    <h2>Comfort without pressure</h2>
+
+    <p>Cashmere Cuddle offers professional, platonic cuddling in Las Vegas for anyone who could use a little more human
+      connection. Life gets busy, stressful and sometimes lonely. A simple, caring touch can help you slow down,
+      relax and feel grounded again.</p>
+
+    <p>Every session is strictly non-sexual. You may wear comfortable but appropriate clothing. You're always in control
+      and can pause, adjust or stop at any time.</p>
+
+    <p>Whether you're dealing with stress, missing touch, or just want a quiet hour to recharge, you're welcome here. No
+      judgment, no awkwardness. Just calm, respectful comfort.
+    </p>
+
+    <div class="photo-booking">
+      <div class="profile">
+        <img src="images/profile-photo.jpg" alt="profile pic">
+        <p><strong>formerly Oceangirl on a cuddle site</strong></p>
+      </div>
+      <section class="booking" id="book">
+        <h2>Book a session in Las Vegas</h2>
+        <p class="booking-intro">Pick a day and time that works for you, and I'll confirm by email. <strong>You can also
+            email me at: cashmere.2026.cuddle@gmail.com</strong></p>
+
+        <!--
+    data-netlify="true" lets Netlify collect submissions automatically
+    once the site is deployed. The hidden "form-name" input is required for that.
+  -->
+        <form class="booking-form" name="booking" method="POST" action="/thank-you.html" data-netlify="true"
+          netlify-honeypot="bot-field">
+          <input type="hidden" name="form-name" value="booking">
+
+          <!-- Spam trap: real people never see or fill this in -->
+          <p class="hidden-field">git
+            <label>Don't fill this out: <input name="bot-field"></label>
+          </p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="name">User name</label>
+              <input type="text" id="name" name="name" autocomplete="name" required>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" autocomplete="email" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="date">Date</label>
+              <!-- Shows a calendar picker on desktop and a scroll wheel on phones -->
+              <input type="date" id="date" name="date" required>
+            </div>
+
+            <div class="form-group">
+              <label for="time">Time</label>
+
+              <input type="time" id="time" name="time" min="09:00" max="30:00" step="1800" required>
+              <small class="hint">Sessions available 7:00 AM – 11:00 PM</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="message">Message <span class="optional">(optional)</span></label>
+            <textarea id="message" name="message" rows="5"
+              placeholder="Anything you'd like me to know before we meet?"></textarea>
+          </div>
+
+          <button type="submit" class="submit-btn">Request appointment</button>
+
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p><strong>Email me: cashmere.2026.cuddle@gmail.com</strong></p>
+    <img src="images/cashmere-cuddle-logo.png" alt="Logo" />
+    <p>&copy; 2026 Cashmere Cuddle. All Rights Reserved</p>
+  </footer>
+
+  <script src="js/booking-form.js"></script>
+</body>
+
+</html>
