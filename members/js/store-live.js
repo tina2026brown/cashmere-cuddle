@@ -82,6 +82,8 @@ window.liveStore = function ({ supabaseUrl, supabaseKey }) {
     },
     async setStatus(id, status) { ok(await sb.rpc("set_member_status", { member: id, new_status: status })); },
     async settle(id, status) { ok(await sb.rpc("settle_commission", { booking: id, new_status: status })); },
+    async agreeTerms() { ok(await sb.rpc("agree_to_terms")); },
+    async claimPaid(id) { ok(await sb.rpc("claim_paid", { booking: id })); },
     async didntHappen(id) { ok(await sb.rpc("session_didnt_happen", { booking: id })); },
     async bank() { return ok(await sb.rpc("my_bank")); },
     async linkBank() {

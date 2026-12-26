@@ -27,16 +27,20 @@ const byScore = (a, b) => (b.score ?? 0) - (a.score ?? 0) || b.impressions_count
 const pct = +(cfg.commission * 100).toFixed(2) + "%";
 const money = n => "$" + (+n).toLocaleString("en-US", { minimumFractionDigits: +n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const keeps = rate => rate > 0 ? `You keep ${money(rate * (1 - cfg.commission))} per hour after our ${pct} commission.` : "";
-const debitDay = b => new Date(+new Date(b.starts_at) + b.hours * 36e5 + 1728e5);
 const longDay = d => new Date(d).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 // What a connoisseur is told about the commission on one session
-const commissionLine = (b, bank) => {
-  const c = money(b.commission), s = b.commission_status;
+const payLink = b => `https://cash.app/$Cashmerecuddle/${(+b.commission).toFixed(2)}`;
+const commissionLine = b => {
+  const c = money(b.commission), s = b.commission_status, btn = (act, text, sure = "") => `<button class="quiet" data-act="${act}" data-id="${b.id}" ${sure ? `data-sure="${sure}"` : ""}>${text}</button>`;
   if (["declined", "cancelled"].includes(b.status) || (b.status === "requested" && ended(b))) return "";
+  const cash = `<p>Collect ${money(b.rate * b.hours)} in cash and keep <strong>${money(b.rate * b.hours - b.commission)}</strong>.`;
+  if (!ended(b) || b.status !== "accepted") return `${cash} We email you a request for the ${c} commission 4 hours after the session.</p>`;
+  if (s === "paid") return `<p>The ${c} commission is paid. Thank you.</p>`;
   if (s === "waived") return "<p>No commission for this session.</p>";
-  const next = s === "paid" ? `The ${c} commission is paid.` : s === "processing" ? `The ${c} commission is on its way from your bank.` : s === "review" ? `We're checking whether the ${c} commission applies.` :
-    s === "failed" ? `<strong>The ${c} commission debit didn't go through.</strong> Email us to settle it.` : bank?.required ? `We debit the ${c} commission from your bank on ${longDay(debitDay(b))}.` : `The commission is ${c}.`;
-  return `<p>Collect ${money(b.rate * b.hours)} in cash and keep <strong>${money(b.rate * b.hours - b.commission)}</strong>. ${next}</p>`;
+  if (s === "review") return `<p>We're checking whether the ${c} commission applies.</p>`;
+  if (s === "claimed") return `<p>You told us you paid the ${c} commission. We'll confirm it soon.</p>`;
+  return `<p><strong>${b.overdue ? `The ${c} commission is overdue. Your account is suspended until it's paid.` : b.due_by ? `Pay the ${c} commission by ${when(b.due_by)}.` : `The commission is ${c}. You can pay it now.`}</strong></p>
+    <div class="row" style="margin-bottom:12px"><a class="btn" href="${payLink(b)}" target="_blank" rel="noopener">Pay ${c} on Cash App</a>${btn("claimpaid", "I've paid", "Yes, I paid it")}${b.overdue || (b.due_by && new Date(b.due_by) < Date.now()) ? "" : btn("nosession", "Session didn't happen", "Yes, it didn't happen")}</div>`;
 };
 const bankBox = bank => !bank?.required ? "" : `<section class="rope" style="margin-bottom:32px"><h2>Bank account for commission</h2>${bank.linked ? `<p><strong>${esc(bank.bank_name || "Bank account")} ending in ${esc(bank.last4)}</strong></p>` : "<p><strong>Link an account to start accepting sessions.</strong></p>"}
   <p>You collect the full amount in cash at each session. Two days after it ends, we debit our ${pct} commission from this account.</p>
@@ -125,7 +129,7 @@ const pages = {
         <label><input type="radio" name="role" value="connoisseur" ${role !== "cuddlee" ? "checked" : ""}><span>Be a connoisseur<small>Set your rate and keep ${100 - parseFloat(pct)}% of every session.</small></span></label></fieldset>
       ${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" autocomplete="username" autocapitalize="none"`), "3 to 20 letters, numbers or underscores. Other members see this, so leave out your last name.")}
       <div class="two">${field("City", "city", input("city", `required maxlength="60" autocomplete="address-level2"`))}${field("State", "state", input("state", `required maxlength="30" autocomplete="address-level1"`))}</div>
-      <div id="rate-box">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" value="100" required`), `<span data-keeps>${keeps(100)}</span> You collect cash at each session, then pay us the commission. We review each connoisseur before the profile goes live.`)}</div>
+      <div id="rate-box">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" value="100" required`), `<span data-keeps>${keeps(100)}</span> You collect cash at each session. We email you a request for the commission 4 hours later, and you pay it on Cash App within 48 hours. We review each connoisseur before the profile goes live.`)}</div>
       ${field("Email", "email", input("email", `type="email" required autocomplete="email"`), "Other members never see your email.")}
       ${field("Password", "password", input("password", `type="password" required minlength="8" autocomplete="new-password"`), store.preview ? "This is a preview, so make one up. It isn't saved." : "At least 8 characters.")}
       <label class="check"><input type="checkbox" name="adult" required><span>I am 18 or older.</span></label>
@@ -148,13 +152,12 @@ const pages = {
     const bank = me.role === "connoisseur" ? await store.bank() : null;
     const past = b => ended(b) || ["declined", "cancelled"].includes(b.status);
     const row = b => { const host = b.connoisseur === me.id; return `<div class="item"><div class="row"><h3 style="margin:0">${host ? "" : "Cuddle with "}${esc(b.other.display_name)}</h3><span class="badge ${b.status}">${{ requested: ended(b) ? "Expired" : host ? "Wants to book you" : "Waiting for a reply", accepted: ended(b) ? "Finished" : "Accepted", declined: "Declined", cancelled: "Cancelled" }[b.status]}</span></div>
-      <p>${when(b.starts_at)}, ${hrs(b.hours)}, ${money(b.rate * b.hours)} at ${(b.place === "host") === host ? "your place" : "their place"}</p>${host ? commissionLine(b, bank) : ""}${b.note ? `<p>“${esc(b.note)}”</p>` : ""}
+      <p>${when(b.starts_at)}, ${hrs(b.hours)}, ${money(b.rate * b.hours)} at ${(b.place === "host") === host ? "your place" : "their place"}</p>${host ? commissionLine(b) : ""}${b.note ? `<p>“${esc(b.note)}”</p>` : ""}
       <div class="row">${!past(b) && b.status === "requested" && host ? `<button data-act="accepted" data-id="${b.id}">Accept</button><button class="quiet" data-act="declined" data-id="${b.id}">Decline</button>` : !past(b) ? `<button class="quiet" data-act="cancelled" data-id="${b.id}" data-sure="Yes, cancel it">Cancel session</button>` : ""}
-      ${host && b.status === "accepted" && ended(b) && b.commission_status === "due" && Date.now() < debitDay(b) ? `<button class="quiet" data-act="nosession" data-id="${b.id}" data-sure="Yes, it didn't happen">Session didn't happen</button>` : ""}
       ${b.other.id ? `<a href="#chat-${esc(b.other.id)}">Message ${esc(b.other.display_name)}</a>` : ""}</div>
       ${!host && b.status === "accepted" && ended(b) ? b.rated ? "<p>You left an impression. Thank you.</p>" : `<form data-form="impression" data-id="${b.id}" class="rope" style="margin-top:16px"><fieldset><legend>Your impression of ${esc(b.other.display_name)}</legend><div class="pick">${words.map((w, i) => `<label title="${w}"><input type="radio" name="diamonds" value="${i + 1}" required aria-label="${i + 1} ${i ? "diamonds" : "diamond"}: ${w}">${gem()}</label>`).join("")}</div><p class="hint" data-word>Choose one to five diamonds</p></fieldset>${field("A few words (optional)", "w-" + b.id, `<textarea id="w-${b.id}" name="words" rows="2" maxlength="500"></textarea>`, "Shown on their profile without your name.")}<button>Leave impression</button></form>` : ""}</div>`; };
     const next = all.filter(b => !past(b)), old = all.filter(past).reverse();
-    return `<div class="wrap narrow"><h1>Sessions</h1>${bank?.required && !bank.linked ? bankBox(bank) : ""}<h2>Coming up</h2>${next.map(row).join("") || `<p>Nothing booked. ${me.role === "connoisseur" ? "Requests from cuddlees will appear here." : `<a href="#find">Find a connoisseur</a>`}</p>`}${old.length ? `<h2 style="margin-top:36px">Past</h2>${old.map(row).join("")}` : ""}</div>`;
+    return `<div class="wrap narrow"><h1>Sessions</h1>${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}${bank?.required && !bank.linked ? bankBox(bank) : ""}<h2>Coming up</h2>${next.map(row).join("") || `<p>Nothing booked. ${me.role === "connoisseur" ? "Requests from cuddlees will appear here." : `<a href="#find">Find a connoisseur</a>`}</p>`}${old.length ? `<h2 style="margin-top:36px">Past</h2>${old.map(row).join("")}` : ""}</div>`;
   },
 
   async messages() {
@@ -175,7 +178,7 @@ const pages = {
   async profile() {
     if (!me) return pages.login();
     const c = me.role === "connoisseur", bank = c ? await store.bank() : null;
-    return `<div class="wrap narrow"><h1>Your profile</h1>${profileDone(me) ? "" : `<p class="rope"><strong>Your profile isn't active yet.</strong> Fill in your ${c ? "city, state and introduction" : "city and state"} below, then choose Save profile.</p>`}${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}
+    return `<div class="wrap narrow"><h1>Your profile</h1>${profileDone(me) ? "" : `<p class="rope"><strong>Your profile isn't active yet.</strong> Fill in your ${c ? "city, state and introduction, and agree to the commission terms" : "city and state"} below, then choose Save profile.</p>`}${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> <a href="#sessions">Pay on your Sessions page.</a> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}
       <div class="top">${face(me)}<div>${field("Photo", "photo", `<input id="photo" type="file" accept="image/jpeg,image/png,image/webp">`, "JPG, PNG or WebP, up to 5 MB. A clear, clothed photo of you.")}</div></div>
       ${bankBox(bank)}
       <form data-form="profile">${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" value="${esc(me.display_name)}"`))}
@@ -183,6 +186,7 @@ const pages = {
       ${field(c ? "Introduction" : "About you (optional)", "about", `<textarea id="about" name="about" rows="5" maxlength="1500" ${c ? "required" : ""}>${esc(me.about)}</textarea>`, c ? "What is a session with you like?" : "Only connoisseurs you contact can see this.")}
       ${c ? `<div class="two">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" required value="${+me.rate}"`), `<span data-keeps>${keeps(me.rate)}</span>`)}${field("When you're available", "hours", input("hours", `maxlength="120" value="${esc(me.hours)}" placeholder="Weeknights after 6 PM"`))}</div>
       <label class="check"><input type="checkbox" name="can_host" ${me.can_host ? "checked" : ""}><span>I can host at my place</span></label><label class="check"><input type="checkbox" name="can_travel" ${me.can_travel ? "checked" : ""}><span>I can travel to cuddlees</span></label>` : ""}
+      ${c ? me.terms_agreed_at ? `<p class="small">You agreed to the <button type="button" class="link rules-link" data-terms>commission terms</button> on ${longDay(me.terms_agreed_at)}.</p>` : `<label class="check"><input type="checkbox" name="terms" required><span>I agree to the <button type="button" class="link rules-link" data-terms>commission terms</button>: ${pct} of each session, paid on Cash App within 48 hours of our request.</span></label>` : ""}
       <p class="row"><button>Save profile</button>${c ? `<a href="#c-${esc(me.id)}">See your profile</a>` : ""}</p></form>
       <div class="item"><button class="link" data-act="delete" data-sure="Yes, delete everything">Delete my account</button><p class="small">This removes your profile, messages and sessions for good.</p></div></div>`;
   },
@@ -190,6 +194,8 @@ const pages = {
   async rules() {
     return `<div class="wrap"><h1>Rules and safety</h1>${window.CASHMERE_RULES}</div>`;
   },
+
+  async terms() { return `<div class="wrap narrow"><h1>Commission terms</h1>${window.CASHMERE_TERMS}</div>`; },
 
   async admin() {
     if (!admin) return missing();
@@ -202,10 +208,13 @@ const pages = {
 const words = ["Not for me", "Fell short", "Pleasant", "Warm and caring", "Pure cashmere"];
 const dueRow = b => {
   const btn = (act, text, sure) => `<button class="quiet" data-act="${act}" data-id="${esc(b.id)}" ${sure ? `data-sure="${sure}"` : ""}>${text}</button>`;
-  const state = { due: !b.auto_debit ? "Collect this yourself for now." : !b.bank_linked ? "No bank account linked, so this can't be debited." : new Date(b.debit_at) > Date.now() ? `Will be debited ${longDay(b.debit_at)}.` : "Will be debited within the hour.",
-    processing: "Debit sent. Banks can take up to 4 business days.", failed: `Debit failed. ${esc(b.problem)}`, review: `${esc(b.display_name)} says this session didn't happen.${b.rated ? " The cuddlee left an impression, so it may have." : ""}` }[b.status];
-  const does = { due: btn("received", "Mark as received") + btn("waive", "Waive", "Yes, waive it"), failed: btn("charge", "Try again") + btn("received", "Mark as received") + btn("waive", "Waive", "Yes, waive it"), review: btn("waive", "Waive commission") + btn("charge", "Charge it", "Yes, charge it"), processing: "" }[b.status];
-  return `<div class="item"><h3>${esc(b.display_name)}: ${money(b.commission)}</h3><p>${when(b.starts_at)}, ${money(b.total)} session</p><p><strong>${state}</strong></p><div class="row">${does}<a href="#chat-${esc(b.connoisseur)}">Message</a></div></div>`;
+  const name = esc(b.display_name), stuck = !b.requested_at && b.mail_tries >= 5;
+  const state = { claimed: `${name} says this is paid. Check Cash App for ${money(b.commission)}.`,
+    review: `${name} says this session didn't happen.${b.rated ? " The cuddlee left an impression, so it may have." : ""}`,
+    due: b.overdue ? "Not paid in time. Their account is suspended until you mark this as received." : b.due_by ? `Request sent. Due by ${when(b.due_by)}.` : stuck ? "The request email couldn't be sent. Message them, then send it again." : "The request goes out 4 hours after the session." }[b.status];
+  const got = btn("received", "Mark as received"), waive = btn("waive", "Waive", "Yes, waive it");
+  const does = { claimed: got + btn("charge", "Not received", "Yes, ask again"), review: btn("waive", "Waive commission") + btn("charge", "Charge it", "Yes, charge it"), due: got + waive + (stuck ? btn("charge", "Send it again") : "") }[b.status];
+  return `<div class="item"><h3>${name}: ${money(b.commission)}</h3><p>${when(b.starts_at)}, ${money(b.total)} session</p><p><strong>${state}</strong></p><div class="row">${does}<a href="#chat-${esc(b.connoisseur)}">Message</a></div></div>`;
 };
 const missing = () => `<div class="wrap"><h1>Page not found</h1><p>This member may have left. <a href="#find">Find a connoisseur</a></p></div>`;
 const signedIn = () => `<div class="wrap"><h1>You're signed in as ${esc(me.display_name)}</h1><p><a class="btn" href="#find">Find a connoisseur</a></p></div>`;
@@ -226,7 +235,7 @@ const forms = {
   async book(f, id) { needProfile(); const t = new Date(`${f.date}T${f.time}`); if (t < Date.now()) throw Error("Choose a time in the future."); await store.book({ connoisseur: id, starts_at: t.toISOString(), hours: +f.hours, place: f.where, note: f.note.trim() }); toast("Session requested."); go("sessions"); },
   async chat(f, id) { needProfile(); const b = f.body.trim(); if (!b) return; await store.send(id, b); await render(); $("#body").focus(); },
   async impression(f, id) { const b = (await store.bookings()).find(x => x.id === id); await store.leaveImpression(b, +f.diamonds, f.words.trim()); toast("Impression left. Thank you."); render(); },
-  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); const newlyDone = me.role === "connoisseur" && me.status === "pending" && !profileDone(me); await store.saveProfile(out); if (newlyDone) tellOwner(out); toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render(); },
+  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); const newlyDone = me.role === "connoisseur" && me.status === "pending" && !profileDone(me); await store.saveProfile(out); if (f.terms) await store.agreeTerms(); if (newlyDone) tellOwner(out); toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render(); },
   async report(f, id) { await store.report(id, f.reason, f.details); toast("Report sent. We'll look into it."); render(); }
 };
 /* ---------- What buttons do ---------- */
@@ -234,6 +243,7 @@ const acts = {
   accepted: id => store.setBooking(id, "accepted"), declined: id => store.setBooking(id, "declined"), cancelled: id => store.setBooking(id, "cancelled"),
   approve: id => store.setStatus(id, "approved"), suspend: id => store.setStatus(id, "suspended"), resolve: id => store.resolve(id), received: id => store.settle(id, "paid"), waive: id => store.settle(id, "waived"), charge: id => store.settle(id, "due"),
   async nosession(id) { await store.didntHappen(id); toast("Thanks. We'll check before taking any commission."); },
+  async claimpaid(id) { await store.claimPaid(id); toast("Thank you. We'll check and confirm it."); },
   async linkbank() { await store.linkBank(); if (store.preview) toast("In the live site, Stripe's secure page opens here."); return live; },
   async block(id) { await store.block(id); toast("Member blocked."); go("find"); return true; },
   async logout() { await store.logOut(); go("home"); return true; },
@@ -244,7 +254,7 @@ let searchFor = {}, after = null, reminded = false;
 const needProfile = () => { if (!profileDone(me)) throw Error("Complete and save your profile first. Open Profile in the menu."); };
 // Greets new members after they confirm their email, and once per visit until the profile is saved
 function remindProfile(name) {
-  if (!me || profileDone(me) || reminded || ["profile", "newpass", "rules"].includes(name)) return;
+  if (!me || profileDone(me) || reminded || ["profile", "newpass", "rules", "terms"].includes(name)) return;
   reminded = true;
   $("#finish-text").textContent = me.role === "connoisseur" ? "You must complete your profile and save it before it can become active. We then review it before cuddlees can see you."
     : "You must complete your profile and save it before it becomes active. Then you can message and book connoisseurs.";
@@ -260,7 +270,7 @@ async function render() {
     me = await store.me(); admin = await store.isAdmin();
     html = name.startsWith("c-") ? await pages.connoisseur(name.slice(2)) : name.startsWith("chat-") ? await pages.chat(name.slice(5)) :
       name === "join-connoisseur" ? await pages.join("connoisseur") : name === "find" ? await pages.find(0, searchFor) :
-      ["home", "join", "login", "forgot", "newpass", "sessions", "messages", "profile", "rules", "admin"].includes(name) ? await pages[name]() : await pages.home();
+      ["home", "join", "login", "forgot", "newpass", "sessions", "messages", "profile", "rules", "terms", "admin"].includes(name) ? await pages[name]() : await pages.home();
   } catch (e) { html = `<div class="wrap"><h1>This page didn't load</h1><p>${esc(e.message)}</p><button data-act="retry">Try again</button></div>`; after = null; }
   if (mine !== turn) return;
   if (name === "find") searchFor = {};

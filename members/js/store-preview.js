@@ -87,6 +87,8 @@ window.previewStore = function () {
     async adminData() { return { due: db.bookings.filter(b => b.status === "accepted" && !["paid", "waived"].includes(b.commission_status) && +new Date(b.starts_at) + b.hours * 36e5 < Date.now()).map(b => ({ ...b, display_name: find(b.connoisseur)?.display_name || "Former member", total: b.rate * b.hours, status: b.commission_status, debit_at: new Date(+new Date(b.starts_at) + b.hours * 36e5 + 2 * day).toISOString(), problem: b.commission_problem, auto_debit: true, bank_linked: !!db.banks[b.connoisseur] })), pending: db.people.filter(p => p.status === "pending"), reports: db.reports.filter(r => !r.resolved).map(r => ({ ...r, member: find(r.reported) })) }; },
     async setStatus(id, status) { find(id).status = status; save(); },
     async settle(id, status) { db.bookings.find(b => b.id === id).commission_status = status; save(); },
+    async agreeTerms() { find(need()).terms_agreed_at = new Date().toISOString(); save(); },
+    async claimPaid(id) { db.bookings.find(b => b.id === id).commission_status = "claimed"; save(); },
     async didntHappen(id) { db.bookings.find(b => b.id === id).commission_status = "review"; save(); },
     async bank() { const b = db.banks[need()]; return { required: true, linked: !!b, ...b }; },
     async linkBank() { db.banks[need()] = { bank_name: "Sample Bank", last4: "0000" }; save(); },
