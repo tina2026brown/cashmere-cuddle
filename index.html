@@ -16,7 +16,7 @@
     "@type": "Organization",
     "name": "Cashmere Cuddle",
     "url": "https://cashmerecuddle.com",
-    "logo : "https://cashmerecuddle.com/logo-cream.png",
+    "logo" : "https://cashmerecuddle.com/logo-cream.png",
     "sameAs": [
       "https://www.instagram.com/cashmerecuddle",
       "https://www.tiktok.com/@cashmerecuddle"
@@ -26,6 +26,19 @@
 </head>
 
 <body>
+
+  <!-- Upper right corner: js/account.js switches between these two -->
+  <div class="account-bar">
+    <div id="signed-out">
+      <button type="button" class="account-btn account-btn-light" data-open="signin-dialog">Sign in</button>
+      <button type="button" class="account-btn" data-open="signup-dialog">Sign up</button>
+    </div>
+    <div id="signed-in" hidden>
+      <span>Hi, <strong id="member-name"></strong></span>
+      <a class="account-btn" href="members/">Members area</a>
+      <button type="button" class="account-btn account-btn-light" id="signout-btn">Sign out</button>
+    </div>
+  </div>
 
   <header class="site-header">
     <a href="index.html" class="logo-link">
@@ -130,7 +143,69 @@
     <p>&copy; 2026 Cashmere Cuddle. All Rights Reserved</p>
   </footer>
 
+  <!-- Pop-up forms -->
+  <dialog class="account-dialog booking" id="message-dialog" aria-labelledby="message-title">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <h2 id="message-title"></h2>
+    <p id="message-text"></p>
+  </dialog>
+
+  <dialog class="account-dialog booking" id="signup-dialog" aria-labelledby="signup-title">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <h2 id="signup-title">Sign up</h2>
+    <form data-action="signUp">
+      <div class="form-group">
+        <label for="signup-username">Username</label>
+        <input type="text" id="signup-username" name="username" autocomplete="username" autocapitalize="none"
+          spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+"
+          title="Letters, numbers and underscores only" required>
+        <small class="hint">3 to 20 letters, numbers or underscores</small>
+      </div>
+      <div class="form-group">
+        <label for="signup-email">Email</label>
+        <input type="email" id="signup-email" name="email" autocomplete="email" required>
+        <small class="hint">Other members never see your email</small>
+      </div>
+      <div class="form-group">
+        <label for="signup-password">Password</label>
+        <input type="password" id="signup-password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <small class="hint">At least 8 characters</small>
+      </div>
+      <label class="show-password"><input type="checkbox" data-show> Show password</label>
+      <label class="show-password"><input type="checkbox" name="agreed" required>
+        <span>I'm 18 or older and agree to the <a href="members/#rules" target="_blank">rules</a></span></label>
+      <p class="account-error" role="alert"></p>
+      <button type="submit" class="submit-btn">Create account</button>
+    </form>
+    <p class="account-switch">Want to be a paid cuddler? <a href="members/#join-connoisseur">Join as a connoisseur</a></p>
+    <p class="account-switch">Already a member? <button type="button" data-open="signin-dialog">Sign in</button></p>
+  </dialog>
+
+  <dialog class="account-dialog booking" id="signin-dialog" aria-labelledby="signin-title">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <h2 id="signin-title">Sign in</h2>
+    <form data-action="logIn">
+      <div class="form-group">
+        <label for="signin-username">Username or email</label>
+        <input type="text" id="signin-username" name="username" autocomplete="username" autocapitalize="none"
+          spellcheck="false" required>
+      </div>
+      <div class="form-group">
+        <label for="signin-password">Password</label>
+        <input type="password" id="signin-password" name="password" autocomplete="current-password" required>
+      </div>
+      <label class="show-password"><input type="checkbox" data-show> Show password</label>
+      <p class="account-error" role="alert"></p>
+      <button type="submit" class="submit-btn">Sign in</button>
+    </form>
+    <p class="account-switch"><a href="members/#forgot">Forgot your password?</a></p>
+    <p class="account-switch">New here? <button type="button" data-open="signup-dialog">Sign up</button></p>
+  </dialog>
+
   <script src="js/custom.js"></script>
+  <script src="members/js/config.js"></script>
+  <script src="members/js/store-live.js"></script>
+  <script src="js/account.js"></script>
 </body>
 
 </html>
