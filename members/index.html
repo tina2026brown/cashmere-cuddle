@@ -45,6 +45,10 @@
   <p id="finish-text"></p>
   <form method="dialog" class="row"><a class="btn" href="#profile" onclick="this.closest('dialog').close()">Complete my profile</a><button class="quiet">Later</button></form>
 </dialog>
+<!-- Netlify looks for this form when the site is published. js/app.js sends it when a connoisseur finishes their profile. -->
+<form name="new-connoisseur" method="POST" data-netlify="true" hidden>
+  <input name="username"><input name="city"><input name="state"><input name="rate"><textarea name="introduction"></textarea>
+</form>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/config.js"></script>

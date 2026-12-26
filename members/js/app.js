@@ -211,6 +211,11 @@ const missing = () => `<div class="wrap"><h1>Page not found</h1><p>This member m
 const signedIn = () => `<div class="wrap"><h1>You're signed in as ${esc(me.display_name)}</h1><p><a class="btn" href="#find">Find a connoisseur</a></p></div>`;
 const safety = p => `<details style="margin-top:28px"><summary>Report or block ${esc(p.display_name)}</summary><form data-form="report" data-id="${esc(p.id)}" style="margin-top:14px">${field("What happened?", "reason", `<select id="reason" name="reason">${options(["Sexual request or behavior", "Made me feel unsafe", "Fake profile", "Didn't show up", "Something else"].map(x => [x, x]))}</select>`)}${field("Details", "details", `<textarea id="details" name="details" rows="3" maxlength="1500" required></textarea>`)}<div class="row"><button>Send report</button><button type="button" class="quiet" data-act="block" data-id="${esc(p.id)}" data-sure="Yes, block">Block member</button></div></form></details>`;
 
+/* ---------- Emails the owner ---------- */
+// Sends the hidden "new-connoisseur" form in members/index.html. Netlify emails it to the owner.
+const tellOwner = p => { if (live) fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({ "form-name": "new-connoisseur", username: p.display_name, city: p.city, state: p.state, rate: p.rate, introduction: p.about }) }).catch(() => {}); };
+
 /* ---------- What forms do ---------- */
 const forms = {
   async search(f) { searchFor = f; go("find"); },
@@ -221,7 +226,7 @@ const forms = {
   async book(f, id) { needProfile(); const t = new Date(`${f.date}T${f.time}`); if (t < Date.now()) throw Error("Choose a time in the future."); await store.book({ connoisseur: id, starts_at: t.toISOString(), hours: +f.hours, place: f.where, note: f.note.trim() }); toast("Session requested."); go("sessions"); },
   async chat(f, id) { needProfile(); const b = f.body.trim(); if (!b) return; await store.send(id, b); await render(); $("#body").focus(); },
   async impression(f, id) { const b = (await store.bookings()).find(x => x.id === id); await store.leaveImpression(b, +f.diamonds, f.words.trim()); toast("Impression left. Thank you."); render(); },
-  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); await store.saveProfile(out); toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render(); },
+  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); const newlyDone = me.role === "connoisseur" && me.status === "pending" && !profileDone(me); await store.saveProfile(out); if (newlyDone) tellOwner(out); toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render(); },
   async report(f, id) { await store.report(id, f.reason, f.details); toast("Report sent. We'll look into it."); render(); }
 };
 /* ---------- What buttons do ---------- */
