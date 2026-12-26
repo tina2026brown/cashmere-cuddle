@@ -25,8 +25,26 @@ window.liveStore = function ({ supabaseUrl, supabaseKey }) {
       });
       const url = new URL(location.href);
       recovering = url.searchParams.has("recover");
-      const badLink = /(^|[#&?])error(_code|_description)?=/.test(location.hash + location.search) || (recovering && !location.hash.includes("access_token"));
-      sb = supabase.createClient(supabaseUrl, supabaseKey, { auth: { flowType: "implicit" } }); // so links in emails work in any browser
+        const token_hash = url.searchParams.get("token_hash"); // from our own cashmerecuddle.com links in emails
+        let badLink =
+          /(^|[#&?])error(_code|_description)?=/.test(
+            location.hash + location.search,
+          ) ||
+          (recovering &&
+            !token_hash &&
+            !location.hash.includes("access_token"));
+        sb = supabase.createClient(supabaseUrl, supabaseKey, {
+          auth: { flowType: "implicit" },
+        }); // so links in emails work in any browser
+        if (token_hash) {
+          history.replaceState(null, "", location.pathname); // take the one-time code out of the address bar
+          const { error } = await sb.auth.verifyOtp({
+            token_hash,
+            type: recovering ? "recovery" : "email",
+          });
+          if (error) badLink = true;
+        }
+      // so links in emails work in any browser
       user = (await sb.auth.getSession()).data.session?.user || null;
       sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; });
       if (recovering) { history.replaceState(null, "", location.pathname); onRecover(!badLink && user ? "newpass" : "forgot"); }
