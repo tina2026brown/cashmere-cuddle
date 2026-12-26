@@ -25,10 +25,13 @@ window.liveStore = function ({ supabaseUrl, supabaseKey }) {
       });
       const url = new URL(location.href);
       recovering = url.searchParams.has("recover");
-      sb = supabase.createClient(supabaseUrl, supabaseKey, { auth: { flowType: "pkce" } });
+      const badLink = /(^|[#&?])error(_code|_description)?=/.test(location.hash + location.search) || (recovering && !location.hash.includes("access_token"));
+      sb = supabase.createClient(supabaseUrl, supabaseKey, { auth: { flowType: "implicit" } }); // so links in emails work in any browser
       user = (await sb.auth.getSession()).data.session?.user || null;
       sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; });
-      if (recovering) { history.replaceState(null, "", location.pathname); if (user) onRecover(); }
+      if (recovering) { history.replaceState(null, "", location.pathname); onRecover(!badLink && user ? "newpass" : "forgot"); }
+      else if (badLink) { history.replaceState(null, "", location.pathname); onRecover("login"); }
+      this.badLink = badLink;
     },
     async me() { return user ? withPhoto(ok(await sb.from("profiles").select("*").eq("id", user.id).maybeSingle())) : null; },
     async signUp(f) {

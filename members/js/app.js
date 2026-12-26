@@ -135,11 +135,11 @@ const pages = {
 
   async login() {
     if (me) return signedIn();
-    return `<div class="wrap narrow"><h1>Sign in</h1>${store.preview ? "<p>In this preview, any email and password signs you in as Sam, a sample cuddlee. Don't use a real password.</p>" : ""}<form data-form="login">
+    return `<div class="wrap narrow"><h1>Sign in</h1>${store.badLink ? "<p>That email link has expired or was already used. If you've already confirmed your email, sign in below.</p>" : ""}${store.preview ? "<p>In this preview, any email and password signs you in as Sam, a sample cuddlee. Don't use a real password.</p>" : ""}<form data-form="login">
       ${field("Username or email", "email", input("email", `required autocomplete="username" autocapitalize="none"`))}${field("Password", "password", input("password", `type="password" required autocomplete="current-password"`))}
       <button>Sign in</button></form><p style="margin-top:20px"><a href="#forgot">Forgot your password?</a></p><p>New here? <a href="#join">Sign up</a></p></div>`;
   },
-  async forgot() { return `<div class="wrap narrow"><h1>Reset your password</h1><form data-form="forgot">${field("Email", "email", input("email", `type="email" required autocomplete="email"`))}<button>Email me a link</button></form></div>`; },
+  async forgot() { return `<div class="wrap narrow"><h1>Reset your password</h1>${store.badLink ? "<p><strong>That link has expired or was already used.</strong> Enter your email and we'll send a new one.</p>" : ""}<form data-form="forgot">${field("Email", "email", input("email", `type="email" required autocomplete="email"`))}<button>Email me a link</button></form></div>`; },
   async newpass() { return `<div class="wrap narrow"><h1>Choose a new password</h1><form data-form="newpass">${field("New password", "password", input("password", `type="password" required minlength="8" autocomplete="new-password"`))}<button>Save password</button></form></div>`; },
 
   async sessions() {
@@ -302,7 +302,7 @@ addEventListener("hashchange", async () => { await render(); scrollTo(0, 0); vie
     $("#preview").hidden = false;
     $("#preview").innerHTML = `<span>Preview with sample members. Nothing is sent.</span><label for="as" style="color:#fff">View as</label><select id="as"><option value="">Visitor</option><option value="c1">Sam, a cuddlee</option><option value="s1">Marisol, a connoisseur</option><option value="a1">Site owner</option></select><button class="link" data-act="reset" style="color:#fff">Start over</button>`;
   }
-  try { await store.init(() => location.hash = "newpass"); } catch (e) { view.innerHTML = `<div class="wrap"><p>${esc(e.message)}</p></div>`; return; }
+  try { await store.init(page => location.hash = page); } catch (e) { view.innerHTML = `<div class="wrap"><p>${esc(e.message)}</p></div>`; return; }
   render();
 })();
 }
