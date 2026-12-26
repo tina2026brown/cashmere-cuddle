@@ -17,6 +17,7 @@ async function showMember() {
   signedOutBox.hidden = Boolean(member);
   signedInBox.hidden = !member;
   document.getElementById("member-name").textContent = member ? member.display_name : "";
+  return member;
 }
 
 function openDialog(id) {
@@ -24,7 +25,8 @@ function openDialog(id) {
   document.getElementById(id).showModal();
 }
 
-function showMessage(title, text) {
+function showMessage(title, text, profileLink = false) {
+  document.getElementById("message-profile").hidden = !profileLink;
   document.getElementById("message-title").textContent = title;
   document.getElementById("message-text").textContent = text;
   openDialog("message-dialog");
@@ -42,15 +44,26 @@ const actions = {
     });
     if (result.ready) {
       await showMember();
-      showMessage("Welcome!", "Your account is ready. Open the members area to find a cuddler.");
+      showMessage(
+        "Welcome! One more step",
+        "You must complete your profile and save it before it becomes active.",
+        true,
+      );
     } else {
-      showMessage("Check your email", `We sent a link to ${email}. Open it to finish signing up.`);
+      showMessage("Check your email", `We sent a link to ${email}. Open it to confirm your account, then complete your profile.`);
     }
   },
   async logIn(form) {
     await store.logIn(form.username.value, form.password.value);
-    await showMember();
+    const member = await showMember();
     document.getElementById("signin-dialog").close();
+    if (!profileDone(member)) {
+      showMessage(
+        "One more step",
+        "You must complete your profile and save it before it becomes active.",
+        true,
+      );
+    }
   },
 };
 

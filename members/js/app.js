@@ -175,12 +175,12 @@ const pages = {
   async profile() {
     if (!me) return pages.login();
     const c = me.role === "connoisseur", bank = c ? await store.bank() : null;
-    return `<div class="wrap narrow"><h1>Your profile</h1>${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}
+    return `<div class="wrap narrow"><h1>Your profile</h1>${profileDone(me) ? "" : `<p class="rope"><strong>Your profile isn't active yet.</strong> Fill in your ${c ? "city, state and introduction" : "city and state"} below, then choose Save profile.</p>`}${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}
       <div class="top">${face(me)}<div>${field("Photo", "photo", `<input id="photo" type="file" accept="image/jpeg,image/png,image/webp">`, "JPG, PNG or WebP, up to 5 MB. A clear, clothed photo of you.")}</div></div>
       ${bankBox(bank)}
       <form data-form="profile">${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" value="${esc(me.display_name)}"`))}
       <div class="two">${field("City", "city", input("city", `required maxlength="60" value="${esc(me.city)}"`))}${field("State", "state", input("state", `required maxlength="30" value="${esc(me.state)}"`))}</div>
-      ${field(c ? "Introduction" : "About you (optional)", "about", `<textarea id="about" name="about" rows="5" maxlength="1500">${esc(me.about)}</textarea>`, c ? "What is a session with you like?" : "Only connoisseurs you contact can see this.")}
+      ${field(c ? "Introduction" : "About you (optional)", "about", `<textarea id="about" name="about" rows="5" maxlength="1500" ${c ? "required" : ""}>${esc(me.about)}</textarea>`, c ? "What is a session with you like?" : "Only connoisseurs you contact can see this.")}
       ${c ? `<div class="two">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" required value="${+me.rate}"`), `<span data-keeps>${keeps(me.rate)}</span>`)}${field("When you're available", "hours", input("hours", `maxlength="120" value="${esc(me.hours)}" placeholder="Weeknights after 6 PM"`))}</div>
       <label class="check"><input type="checkbox" name="can_host" ${me.can_host ? "checked" : ""}><span>I can host at my place</span></label><label class="check"><input type="checkbox" name="can_travel" ${me.can_travel ? "checked" : ""}><span>I can travel to cuddlees</span></label>` : ""}
       <p class="row"><button>Save profile</button>${c ? `<a href="#c-${esc(me.id)}">See your profile</a>` : ""}</p></form>
@@ -218,10 +218,10 @@ const forms = {
   async login(f) { await store.logIn(f.email, f.password); go("find"); },
   async forgot(f) { await store.forgot(f.email); toast(store.preview ? "Preview only: no email was sent." : "If that email has an account, a link is on its way."); },
   async newpass(f) { await store.newPassword(f.password); toast("Password saved."); go("find"); },
-  async book(f, id) { const t = new Date(`${f.date}T${f.time}`); if (t < Date.now()) throw Error("Choose a time in the future."); await store.book({ connoisseur: id, starts_at: t.toISOString(), hours: +f.hours, place: f.where, note: f.note.trim() }); toast("Session requested."); go("sessions"); },
-  async chat(f, id) { const b = f.body.trim(); if (!b) return; await store.send(id, b); await render(); $("#body").focus(); },
+  async book(f, id) { needProfile(); const t = new Date(`${f.date}T${f.time}`); if (t < Date.now()) throw Error("Choose a time in the future."); await store.book({ connoisseur: id, starts_at: t.toISOString(), hours: +f.hours, place: f.where, note: f.note.trim() }); toast("Session requested."); go("sessions"); },
+  async chat(f, id) { needProfile(); const b = f.body.trim(); if (!b) return; await store.send(id, b); await render(); $("#body").focus(); },
   async impression(f, id) { const b = (await store.bookings()).find(x => x.id === id); await store.leaveImpression(b, +f.diamonds, f.words.trim()); toast("Impression left. Thank you."); render(); },
-  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); await store.saveProfile(out); toast("Profile saved."); render(); },
+  async profile(f) { const out = { display_name: f.display_name, city: f.city, state: f.state, about: f.about }; if (me.role === "connoisseur") Object.assign(out, { rate: +f.rate, hours: f.hours, can_host: !!f.can_host, can_travel: !!f.can_travel }); await store.saveProfile(out); toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render(); },
   async report(f, id) { await store.report(id, f.reason, f.details); toast("Report sent. We'll look into it."); render(); }
 };
 /* ---------- What buttons do ---------- */
@@ -235,7 +235,16 @@ const acts = {
   async delete() { await store.deleteAccount(); toast("Account deleted."); go("home"); return true; },
   async reset() { store.reset(); go("home"); return true; }
 };
-let searchFor = {}, after = null;
+let searchFor = {}, after = null, reminded = false;
+const needProfile = () => { if (!profileDone(me)) throw Error("Complete and save your profile first. Open Profile in the menu."); };
+// Greets new members after they confirm their email, and once per visit until the profile is saved
+function remindProfile(name) {
+  if (!me || profileDone(me) || reminded || ["profile", "newpass", "rules"].includes(name)) return;
+  reminded = true;
+  $("#finish-text").textContent = me.role === "connoisseur" ? "You must complete your profile and save it before it can become active. We then review it before cuddlees can see you."
+    : "You must complete your profile and save it before it becomes active. Then you can message and book connoisseurs.";
+  $("#finish").showModal();
+}
 
 /* ---------- Drawing the page ---------- */
 async function render() {
@@ -250,7 +259,7 @@ async function render() {
   } catch (e) { html = `<div class="wrap"><h1>This page didn't load</h1><p>${esc(e.message)}</p><button data-act="retry">Try again</button></div>`; after = null; }
   if (mine !== turn) return;
   if (name === "find") searchFor = {};
-  view.innerHTML = html; after?.(); drawNav(name);
+  view.innerHTML = html; after?.(); drawNav(name); remindProfile(name);
 }
 async function drawNav(name) {
   const link = (to, text, extra = "") => `<a href="#${to}" ${name === to ? 'aria-current="page"' : ""}>${text}${extra}</a>`;

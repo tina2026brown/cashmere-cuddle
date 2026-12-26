@@ -434,7 +434,7 @@ nav ul {
   font-weight: normal;
 }
 
-.account-dialog a {
+.account-dialog a:not(.account-btn) {
   color: inherit;
   font-weight: bold;
 }

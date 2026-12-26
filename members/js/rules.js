@@ -4,6 +4,9 @@ window.CASHMERE_RULES = `<div class="split"><div><h2>Every session</h2>
       <div class="rope"><h2>Meeting someone new</h2><p>Message first, and ask any question you have. If something feels off, decline.</p><p>Consider meeting in a public place before your first session.</p><p>Tell a friend where you'll be, who you're with and when you'll be done.</p><p>Share your address only after a session is accepted.</p><p>Use Report on any profile or chat to tell us about a problem. Use Block to stop contact.</p><p><strong>In danger? Call 911.</strong></p></div></div>
       <p style="margin-top:32px">Cashmere Cuddle offers companionship. It isn't medical care, massage or therapy.</p>`;
 
+// A profile is active once these are filled in and saved
+window.profileDone = (p) => Boolean(p.city && p.state && (p.role !== "connoisseur" || p.about));
+
 // Any button with data-rules opens the rules on top of the page,
 // so a half-filled form underneath stays exactly as it was.
 document.addEventListener("click", (event) => {
