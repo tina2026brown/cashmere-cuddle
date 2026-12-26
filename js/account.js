@@ -71,9 +71,10 @@ document.querySelectorAll(".account-dialog").forEach((dialog) => {
   const submit = form.querySelector(".submit-btn");
   const { password } = form.elements;
 
+  // Closing keeps what was typed, in case it was closed by accident
   dialog.addEventListener("close", () => {
-    form.reset();
     password.type = "password";
+    form.querySelector("[data-show]").checked = false;
     error.textContent = "";
   });
   form.querySelector("[data-show]").addEventListener("change", (event) => {
@@ -87,6 +88,7 @@ document.querySelectorAll(".account-dialog").forEach((dialog) => {
     try {
       await ready;
       await actions[form.dataset.action](form.elements);
+      form.reset();
     } catch (problem) {
       error.textContent = problem.message;
     }

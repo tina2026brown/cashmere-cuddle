@@ -458,7 +458,8 @@ nav ul {
   text-align: center;
 }
 
-.account-switch button {
+.account-switch button,
+.rules-link {
   font: inherit;
   font-weight: bold;
   color: inherit;
@@ -466,4 +467,8 @@ nav ul {
   background: none;
   border: none;
   cursor: pointer;
+}
+
+.rules-link {
+  padding: 0;
 }

@@ -129,7 +129,7 @@ const pages = {
       ${field("Email", "email", input("email", `type="email" required autocomplete="email"`), "Other members never see your email.")}
       ${field("Password", "password", input("password", `type="password" required minlength="8" autocomplete="new-password"`), store.preview ? "This is a preview, so make one up. It isn't saved." : "At least 8 characters.")}
       <label class="check"><input type="checkbox" name="adult" required><span>I am 18 or older.</span></label>
-      <label class="check"><input type="checkbox" name="agreed" required><span>I agree to the <a href="#rules">rules</a>. Every session is strictly platonic.</span></label>
+      <label class="check"><input type="checkbox" name="agreed" required><span>I agree to the <button type="button" class="link rules-link" data-rules>rules</button>. Every session is strictly platonic.</span></label>
       <p><button>Create account</button></p></form><p>Already a member? <a href="#login">Sign in</a></p></div>`;
   },
 
@@ -188,10 +188,7 @@ const pages = {
   },
 
   async rules() {
-    return `<div class="wrap"><h1>Rules and safety</h1><div class="split"><div><h2>Every session</h2>
-      <p><strong>Platonic, always.</strong> No sexual touch, requests or messages. Breaking this rule ends your membership.</p><p><strong>Clothes stay on.</strong> Wear something comfortable that covers you.</p><p><strong>Ask first.</strong> Agree on what feels comfortable before you begin. A yes can become a no at any moment.</p><p><strong>Anyone can stop.</strong> Either person can pause or end a session at any time, for any reason.</p><p><strong>Adults only.</strong> Everyone must be 18 or older.</p><p><strong>Show up fresh and sober.</strong> Clean, on time, and never under the influence.</p></div>
-      <div class="rope"><h2>Meeting someone new</h2><p>Message first, and ask any question you have. If something feels off, decline.</p><p>Consider meeting in a public place before your first session.</p><p>Tell a friend where you'll be, who you're with and when you'll be done.</p><p>Share your address only after a session is accepted.</p><p>Use Report on any profile or chat to tell us about a problem. Use Block to stop contact.</p><p><strong>In danger? Call 911.</strong></p></div></div>
-      <p style="margin-top:32px">Cashmere Cuddle offers companionship. It isn't medical care, massage or therapy.</p></div>`;
+    return `<div class="wrap"><h1>Rules and safety</h1>${window.CASHMERE_RULES}</div>`;
   },
 
   async admin() {
