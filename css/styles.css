@@ -54,6 +54,12 @@ nav ul {
   text-transform: uppercase;
 }
 
+ .launch {
+   text-align: center;
+   font-size: 1.5rem;
+   font-style: italic;
+}
+
 .logo {
   display: block;
   height: 220px;
@@ -116,7 +122,7 @@ nav ul {
 
 .intro p {
   font-family: Roboto;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   line-height: 1.6;
   margin: 0 0 1.5rem;
   font-weight: bolder;
@@ -297,54 +303,7 @@ nav ul {
   margin: 0; /* stops the paragraph from pushing the text off-line with the logo */
 }
 
-/* Stack them on phones */
-@media (max-width: 800px) {
-  .photo-booking {
-    flex-direction: column;
-  }
-}
 
-/* Stack the side-by-side fields on phones */
-@media (max-width: 700px) {
-  .form-row {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .booking {
-    padding: 1.5rem;
-    margin: 2rem 1rem;
-  }
-  .hero {
-    flex-direction: column;
-  }
-  .hero-photo {
-    width: 100%;
-  }
-}
-
-/* ===== Phones ===== */
-@media (max-width: 600px) {
-  h1 {
-    font-size: 2rem;
-  }
-  h2 {
-    font-size: 1.6rem;
-  }
-
-  .logo {
-    height: 130px;
-  }
-
-  .title {
-    padding: 10px 16px;
-    word-spacing: 0.1em;
-  }
-
-  .hearts {
-    display: none;
-  } /* keeps the title on one line on small screens */
-}
 
 /* ===== Sign up and sign in ===== */
 .account-bar {
@@ -471,4 +430,101 @@ nav ul {
 
 .rules-link {
   padding: 0;
+}
+
+
+
+===== Phones =====
+@media (max-width: 700px) {
+  .booking {
+    padding: 1.5rem;
+    margin: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 2rem;
+  }
+
+  h2 {
+    font-size: 1.6rem;
+  }
+
+  .logo {
+    height: 130px;
+  }
+
+  .title {
+    padding: 10px 16px;
+    word-spacing: 0.1em;
+  }
+
+  /* Keeps the title on one line on small screens */
+  .hearts {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  body,
+  body > header,
+  .launch,
+  main.intro {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body > header,
+  .launch,
+  main.intro {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 4rem;
+    padding-right: 4rem;
+  }
+
+  main.intro img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 75vh;
+    object-fit: cover;
+    object-position: center 25%;
+  }
+
+ /* Logo on the left, banner fills the rest */
+  header.site-header {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0 4rem 1rem;
+    box-sizing: border-box;
+  }
+
+  header.site-header > :first-child {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+
+  header.site-header .title {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+    text-align: center;
+    white-space: nowrap;   /* keeps the hearts on one line */
+  }
 }

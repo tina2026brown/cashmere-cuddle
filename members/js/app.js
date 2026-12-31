@@ -28,7 +28,7 @@ const pct = +(cfg.commission * 100).toFixed(2) + "%";
 const money = n => "$" + (+n).toLocaleString("en-US", { minimumFractionDigits: +n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const keeps = rate => rate > 0 ? `You keep ${money(rate * (1 - cfg.commission))} per hour after our ${pct} commission.` : "";
 const longDay = d => new Date(d).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-// What a connoisseur is told about the commission on one session
+// What a specialist is told about the commission on one session
 const payLink = b => `https://cash.app/$Cashmerecuddle/${(+b.commission).toFixed(2)}`;
 const commissionLine = b => {
   const c = money(b.commission), s = b.commission_status, btn = (act, text, sure = "") => `<button class="quiet" data-act="${act}" data-id="${b.id}" ${sure ? `data-sure="${sure}"` : ""}>${text}</button>`;
@@ -53,17 +53,17 @@ const pages = {
     const top = (await store.list()).sort(byScore).slice(0, 4);
     return `<section class="wrap hero"><div>
       <h1>Comfort without pressure</h1>
-      <p>Book a caring, strictly platonic cuddle with a connoisseur near you, or become a connoisseur and get paid for your warmth.</p>
-      <form data-form="search" class="search">${field("Where are you?", "where", input("where", `placeholder="City or state" autocomplete="address-level2"`))}<button>Find a connoisseur</button></form>
-      ${me ? "" : `<p style="margin-top:20px"><a href="#join">Sign up to be cuddled</a> or <a href="#join-connoisseur">become a connoisseur</a></p>`}
+      <p>Book a caring, strictly platonic cuddle with a specialist near you, or become a specialist and get paid for your warmth.</p>
+      <form data-form="search" class="search">${field("Where are you?", "where", input("where", `placeholder="City or state" autocomplete="address-level2"`))}<button>Find a specialist</button></form>
+      ${me ? "" : `<p style="margin-top:20px"><a href="#join">Sign up to be cuddled</a> or <a href="#join-connoisseur">become a specialist</a></p>`}
     </div>
     <svg viewBox="0 26 200 148" role="img" aria-label="Two knitted letter Cs that form a heart"><g fill="none" stroke-width="30" stroke-linecap="round"><path stroke="url(#knit-blue)" d="M80 68C70 48 54 42 40 48 20 57 13 84 24 109 35 134 58 148 82 153"/><path stroke="url(#knit-amber)" d="M120 68C130 48 146 42 160 48 180 57 187 84 176 109 165 134 142 148 118 153"/></g></svg></section>
     <section class="navy"><div class="wrap"><h2>How it works</h2><ol class="steps">
-      <li><h3>Choose</h3><p>Browse connoisseurs by city, rate and impression score. Message them before you decide.</p></li>
-      <li><h3>Request</h3><p>Pick a day, a time and how long. Your connoisseur accepts or declines.</p></li>
+      <li><h3>Choose</h3><p>Browse specialists by city, rate and impression score. Message them before you decide.</p></li>
+      <li><h3>Request</h3><p>Pick a day, a time and how long. Your specialist accepts or declines.</p></li>
       <li><h3>Cuddle</h3><p>Agree on what feels comfortable first. Either of you can pause or stop at any time.</p></li></ol></div></section>
-    <section class="wrap"><h2>Meet the connoisseurs</h2>${sampleNote()}
-      ${top.length ? `<div class="grid">${top.map(card).join("")}</div><p style="margin-top:28px"><a class="btn" href="#find">See all connoisseurs</a></p>` : `<p>The first connoisseurs are joining now. <a href="#join-connoisseur">Become one of them.</a></p>`}</section>
+    <section class="wrap"><h2>Meet the specialists</h2>${sampleNote()}
+      ${top.length ? `<div class="grid">${top.map(card).join("")}</div><p style="margin-top:28px"><a class="btn" href="#find">See all specialists</a></p>` : `<p>The first specialists are joining now. <a href="#join-connoisseur">Become one of them.</a></p>`}</section>
     <section class="wrap split" style="padding-top:0"><div><h2>Impressions, in diamonds</h2><p>After a session, cuddlees leave an impression of one to five diamonds. Only someone who had the session can leave one, and names are never shown.</p></div>
       <ul class="scale">${words.map((w, i) => `<li>${gems(i + 1, 26)} ${w}</li>`).reverse().join("")}</ul></section>`;
   },
@@ -76,11 +76,11 @@ const pages = {
         const list = all.filter(p => (!q || [p.display_name, p.city, p.state, `${p.city}, ${p.state}`, p.about].join(" | ").toLowerCase().includes(q))
           && (!v.rate || p.rate <= +v.rate) && (!v.score || (p.score ?? 0) >= +v.score) && (!v.place || p[v.place]));
         list.sort({ score: byScore, low: (a, b) => a.rate - b.rate, high: (a, b) => b.rate - a.rate }[v.sort]);
-        $("#results").innerHTML = list.length ? `<p>${list.length} ${list.length === 1 ? "connoisseur" : "connoisseurs"}</p><div class="grid">${list.map(card).join("")}</div>` : `<p>No connoisseurs match. Try a nearby city or a higher rate.</p>`;
+        $("#results").innerHTML = list.length ? `<p>${list.length} ${list.length === 1 ? "specialist" : "specialists"}</p><div class="grid">${list.map(card).join("")}</div>` : `<p>No specialists match. Try a nearby city or a higher rate.</p>`;
       };
       f.addEventListener("input", draw); f.addEventListener("submit", e => e.preventDefault()); draw();
     };
-    return `<div class="wrap"><h1>Find a connoisseur</h1>${sampleNote()}<form id="filters" class="filters">
+    return `<div class="wrap"><h1>Find a specialist</h1>${sampleNote()}<form id="filters" class="filters">
       ${field("City, state or name", "q", input("q", `type="search" value="${esc(start.where)}"`))}
       ${field("Hourly rate", "rate", `<select id="rate" name="rate">${options([["", "Any"], [90, "Up to $90"], [120, "Up to $120"], [150, "Up to $150"], [200, "Up to $200"]])}</select>`)}
       ${field("Diamonds", "score", `<select id="score" name="score">${options([["", "Any"], [3, "3 and up"], [4, "4 and up"], [4.5, "4.5 and up"]])}</select>`)}
@@ -102,11 +102,11 @@ const pages = {
     const d = new Date(Date.now() + 864e5), min = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
     const places = [p.can_host && ["host", `${p.display_name}'s place`], p.can_travel && ["travel", "Your place"]].filter(Boolean);
     return `<div class="wrap profile"><div>
-      <div class="top">${face(p)}<div><h1>${esc(p.display_name)}</h1><p>Connoisseur in ${place(p)}</p><p>${scoreLine(p)}</p></div></div>
+      <div class="top">${face(p)}<div><h1>${esc(p.display_name)}</h1><p>Specialist in ${place(p)}</p><p>${scoreLine(p)}</p></div></div>
       <p style="white-space:pre-line">${esc(p.about) || "No introduction yet."}</p>
       <dl class="facts"><dt>Rate</dt><dd>$${+p.rate}/hour</dd><dt>Available</dt><dd>${esc(p.hours) || "Ask in a message"}</dd><dt>Meets</dt><dd>${[p.can_host && "at their place", p.can_travel && "at yours"].filter(Boolean).join(" or ") || "Ask in a message"}</dd></dl></div>
       <aside class="rope">${mine ? `<h2>This is you</h2><p>${p.status === "pending" ? "Your profile is waiting for review, so only you can see it." : "This is how cuddlees see your profile."}</p><a class="btn" href="#profile">Edit profile</a>` :
-      p.status !== "approved" ? "<p>This connoisseur isn't taking bookings.</p>" :
+      p.status !== "approved" ? "<p>This specialist isn't taking bookings.</p>" :
       !me ? `<h2>Book ${esc(p.display_name)}</h2><p>Sign up free to send a message or request a session.</p><div class="row"><a class="btn" href="#join">Sign up</a><a class="btn quiet" href="#login">Sign in</a></div>` :
       !places.length ? `<h2>Book ${esc(p.display_name)}</h2><p>Send a message to agree on where to meet.</p><a class="btn" href="#chat-${esc(p.id)}">Message</a>` :
       `<h2>Book ${esc(p.display_name)}</h2><form data-form="book" data-id="${esc(p.id)}">
@@ -125,11 +125,11 @@ const pages = {
     after = () => { const f = $("[data-form=join]"), show = () => { const c = f.role.value === "connoisseur"; $("#rate-box").hidden = !c; f.rate.disabled = !c; }; f.addEventListener("change", show); show(); };
     return `<div class="wrap narrow"><h1>Join Cashmere Cuddle</h1><form data-form="join">
       <fieldset class="roles"><legend class="hint" style="padding-bottom:8px">I want to</legend>
-        <label><input type="radio" name="role" value="cuddlee" ${role === "cuddlee" ? "checked" : ""}><span>Be cuddled<small>Find and book connoisseurs. Free to join.</small></span></label>
-        <label><input type="radio" name="role" value="connoisseur" ${role !== "cuddlee" ? "checked" : ""}><span>Be a connoisseur<small>Set your rate and keep ${100 - parseFloat(pct)}% of every session.</small></span></label></fieldset>
+        <label><input type="radio" name="role" value="cuddlee" ${role === "cuddlee" ? "checked" : ""}><span>Be cuddled<small>Find and book specialists. Free to join.</small></span></label>
+        <label><input type="radio" name="role" value="connoisseur" ${role !== "cuddlee" ? "checked" : ""}><span>Be a specialist<small>Set your rate and keep ${100 - parseFloat(pct)}% of every session.</small></span></label></fieldset>
       ${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" autocomplete="username" autocapitalize="none"`), "3 to 20 letters, numbers or underscores. Other members see this, so leave out your last name.")}
       <div class="two">${field("City", "city", input("city", `required maxlength="60" autocomplete="address-level2"`))}${field("State", "state", input("state", `required maxlength="30" autocomplete="address-level1"`))}</div>
-      <div id="rate-box">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" value="100" required`), `<span data-keeps>${keeps(100)}</span> You collect cash at each session. We email you a request for the commission 4 hours later, and you pay it on Cash App within 48 hours. We review each connoisseur before the profile goes live.`)}</div>
+      <div id="rate-box">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" value="100" required`), `<span data-keeps>${keeps(100)}</span> You collect cash at each session. We email you a request for the commission 4 hours later, and you pay it on Cash App within 48 hours. We review each specialist before the profile goes live.`)}</div>
       ${field("Email", "email", input("email", `type="email" required autocomplete="email"`), "Other members never see your email.")}
       ${field("Password", "password", input("password", `type="password" required minlength="8" autocomplete="new-password"`), store.preview ? "This is a preview, so make one up. It isn't saved." : "At least 8 characters.")}
       <label class="check"><input type="checkbox" name="adult" required><span>I am 18 or older.</span></label>
@@ -157,13 +157,13 @@ const pages = {
       ${b.other.id ? `<a href="#chat-${esc(b.other.id)}">Message ${esc(b.other.display_name)}</a>` : ""}</div>
       ${!host && b.status === "accepted" && ended(b) ? b.rated ? "<p>You left an impression. Thank you.</p>" : `<form data-form="impression" data-id="${b.id}" class="rope" style="margin-top:16px"><fieldset><legend>Your impression of ${esc(b.other.display_name)}</legend><div class="pick">${words.map((w, i) => `<label title="${w}"><input type="radio" name="diamonds" value="${i + 1}" required aria-label="${i + 1} ${i ? "diamonds" : "diamond"}: ${w}">${gem()}</label>`).join("")}</div><p class="hint" data-word>Choose one to five diamonds</p></fieldset>${field("A few words (optional)", "w-" + b.id, `<textarea id="w-${b.id}" name="words" rows="2" maxlength="500"></textarea>`, "Shown on their profile without your name.")}<button>Leave impression</button></form>` : ""}</div>`; };
     const next = all.filter(b => !past(b)), old = all.filter(past).reverse();
-    return `<div class="wrap narrow"><h1>Sessions</h1>${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}${bank?.required && !bank.linked ? bankBox(bank) : ""}<h2>Coming up</h2>${next.map(row).join("") || `<p>Nothing booked. ${me.role === "connoisseur" ? "Requests from cuddlees will appear here." : `<a href="#find">Find a connoisseur</a>`}</p>`}${old.length ? `<h2 style="margin-top:36px">Past</h2>${old.map(row).join("")}` : ""}</div>`;
+    return `<div class="wrap narrow"><h1>Sessions</h1>${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}${bank?.required && !bank.linked ? bankBox(bank) : ""}<h2>Coming up</h2>${next.map(row).join("") || `<p>Nothing booked. ${me.role === "connoisseur" ? "Requests from cuddlees will appear here." : `<a href="#find">Find a specialist</a>`}</p>`}${old.length ? `<h2 style="margin-top:36px">Past</h2>${old.map(row).join("")}` : ""}</div>`;
   },
 
   async messages() {
     if (!me) return pages.login();
     const last = new Map(); for (const m of await store.messages()) { last.delete(m.other.id); last.set(m.other.id, m); }
-    return `<div class="wrap narrow"><h1>Messages</h1>${[...last.values()].reverse().map(m => `<a class="thread" href="#chat-${esc(m.other.id)}">${face(m.other, "tiny")}<div><strong>${esc(m.other.display_name)}</strong><p>${esc(m.body)}</p></div>${m.recipient === me.id && !m.read_at ? `<span class="count">New</span>` : ""}</a>`).join("") || `<p>No messages yet. Start a chat from a <a href="#find">connoisseur's profile</a>.</p>`}</div>`;
+    return `<div class="wrap narrow"><h1>Messages</h1>${[...last.values()].reverse().map(m => `<a class="thread" href="#chat-${esc(m.other.id)}">${face(m.other, "tiny")}<div><strong>${esc(m.other.display_name)}</strong><p>${esc(m.body)}</p></div>${m.recipient === me.id && !m.read_at ? `<span class="count">New</span>` : ""}</a>`).join("") || `<p>No messages yet. Start a chat from a <a href="#find">specialist's profile</a>.</p>`}</div>`;
   },
   async chat(id) {
     if (!me) return pages.login();
@@ -183,7 +183,7 @@ const pages = {
       ${bankBox(bank)}
       <form data-form="profile">${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" value="${esc(me.display_name)}"`))}
       <div class="two">${field("City", "city", input("city", `required maxlength="60" value="${esc(me.city)}"`))}${field("State", "state", input("state", `required maxlength="30" value="${esc(me.state)}"`))}</div>
-      ${field(c ? "Introduction" : "About you (optional)", "about", `<textarea id="about" name="about" rows="5" maxlength="1500" ${c ? "required" : ""}>${esc(me.about)}</textarea>`, c ? "What is a session with you like?" : "Only connoisseurs you contact can see this.")}
+      ${field(c ? "Introduction" : "About you (optional)", "about", `<textarea id="about" name="about" rows="5" maxlength="1500" ${c ? "required" : ""}>${esc(me.about)}</textarea>`, c ? "What is a session with you like?" : "Only specialists you contact can see this.")}
       ${c ? `<div class="two">${field("Hourly rate in dollars", "rate", input("rate", `type="number" min="20" max="500" required value="${+me.rate}"`), `<span data-keeps>${keeps(me.rate)}</span>`)}${field("When you're available", "hours", input("hours", `maxlength="120" value="${esc(me.hours)}" placeholder="Weeknights after 6 PM"`))}</div>
       <label class="check"><input type="checkbox" name="can_host" ${me.can_host ? "checked" : ""}><span>I can host at my place</span></label><label class="check"><input type="checkbox" name="can_travel" ${me.can_travel ? "checked" : ""}><span>I can travel to cuddlees</span></label>` : ""}
       ${c ? me.terms_agreed_at ? `<p class="small">You agreed to the <button type="button" class="link rules-link" data-terms>commission terms</button> on ${longDay(me.terms_agreed_at)}.</p>` : `<label class="check"><input type="checkbox" name="terms" required><span>I agree to the <button type="button" class="link rules-link" data-terms>commission terms</button>: ${pct} of each session, paid on Cash App within 48 hours of our request.</span></label>` : ""}
@@ -200,7 +200,7 @@ const pages = {
   async admin() {
     if (!admin) return missing();
     const { pending, reports, due } = await store.adminData();
-    return `<div class="wrap narrow"><h1>Review desk</h1><h2>New connoisseurs</h2>${pending.map(p => `<div class="item"><div class="row">${face(p, "tiny")}<h3 style="margin:0">${esc(p.display_name)}</h3><span>${place(p)}, $${+p.rate}/hour</span></div><p>${esc(p.about) || "No introduction yet."}</p><div class="row"><button data-act="approve" data-id="${esc(p.id)}">Approve</button><button class="quiet" data-act="suspend" data-id="${esc(p.id)}" data-sure="Yes, turn down">Turn down</button><a href="#chat-${esc(p.id)}">Message</a></div></div>`).join("") || "<p>No one is waiting.</p>"}
+    return `<div class="wrap narrow"><h1>Review desk</h1><h2>New specialists</h2>${pending.map(p => `<div class="item"><div class="row">${face(p, "tiny")}<h3 style="margin:0">${esc(p.display_name)}</h3><span>${place(p)}, $${+p.rate}/hour</span></div><p>${esc(p.about) || "No introduction yet."}</p><div class="row"><button data-act="approve" data-id="${esc(p.id)}">Approve</button><button class="quiet" data-act="suspend" data-id="${esc(p.id)}" data-sure="Yes, turn down">Turn down</button><a href="#chat-${esc(p.id)}">Message</a></div></div>`).join("") || "<p>No one is waiting.</p>"}
       <h2 style="margin-top:36px">Commission due</h2>${due.length ? `<p class="total">${money(due.reduce((t, b) => t + +b.commission, 0))} from ${due.length} finished ${due.length === 1 ? "session" : "sessions"}</p>` : ""}${due.map(dueRow).join("") || "<p>Nothing is owed right now.</p>"}
       <h2 style="margin-top:36px">Reports</h2>${reports.map(r => `<div class="item"><h3>${esc(r.reason)}: ${esc(r.member?.display_name || "Former member")}</h3><p>${esc(r.details)}</p><p class="small">${when(r.created_at)}</p><div class="row">${r.member ? `<button data-act="suspend" data-id="${esc(r.member.id)}" data-sure="Yes, suspend">Suspend member</button>` : ""}<button class="quiet" data-act="resolve" data-id="${esc(r.id)}">Mark resolved</button></div></div>`).join("") || "<p>No open reports.</p>"}</div>`;
   }
@@ -216,8 +216,8 @@ const dueRow = b => {
   const does = { claimed: got + btn("charge", "Not received", "Yes, ask again"), review: btn("waive", "Waive commission") + btn("charge", "Charge it", "Yes, charge it"), due: got + waive + (stuck ? btn("charge", "Send it again") : "") }[b.status];
   return `<div class="item"><h3>${name}: ${money(b.commission)}</h3><p>${when(b.starts_at)}, ${money(b.total)} session</p><p><strong>${state}</strong></p><div class="row">${does}<a href="#chat-${esc(b.connoisseur)}">Message</a></div></div>`;
 };
-const missing = () => `<div class="wrap"><h1>Page not found</h1><p>This member may have left. <a href="#find">Find a connoisseur</a></p></div>`;
-const signedIn = () => `<div class="wrap"><h1>You're signed in as ${esc(me.display_name)}</h1><p><a class="btn" href="#find">Find a connoisseur</a></p></div>`;
+const missing = () => `<div class="wrap"><h1>Page not found</h1><p>This member may have left. <a href="#find">Find a specialist</a></p></div>`;
+const signedIn = () => `<div class="wrap"><h1>You're signed in as ${esc(me.display_name)}</h1><p><a class="btn" href="#find">Find a specialist</a></p></div>`;
 const safety = p => `<details style="margin-top:28px"><summary>Report or block ${esc(p.display_name)}</summary><form data-form="report" data-id="${esc(p.id)}" style="margin-top:14px">${field("What happened?", "reason", `<select id="reason" name="reason">${options(["Sexual request or behavior", "Made me feel unsafe", "Fake profile", "Didn't show up", "Something else"].map(x => [x, x]))}</select>`)}${field("Details", "details", `<textarea id="details" name="details" rows="3" maxlength="1500" required></textarea>`)}<div class="row"><button>Send report</button><button type="button" class="quiet" data-act="block" data-id="${esc(p.id)}" data-sure="Yes, block">Block member</button></div></form></details>`;
 
 /* ---------- Emails the owner ---------- */
@@ -257,7 +257,7 @@ function remindProfile(name) {
   if (!me || profileDone(me) || reminded || ["profile", "newpass", "rules", "terms"].includes(name)) return;
   reminded = true;
   $("#finish-text").textContent = me.role === "connoisseur" ? "You must complete your profile and save it before it can become active. We then review it before cuddlees can see you."
-    : "You must complete your profile and save it before it becomes active. Then you can message and book connoisseurs.";
+    : "You must complete your profile and save it before it becomes active. Then you can message and book specialists.";
   $("#finish").showModal();
 }
 
@@ -281,7 +281,7 @@ async function drawNav(name) {
   let unread = 0, asks = 0;
   if (me) try { unread = new Set((await store.messages()).filter(m => m.recipient === me.id && !m.read_at).map(m => m.sender)).size; asks = (await store.bookings()).filter(b => b.connoisseur === me.id && b.status === "requested" && !ended(b)).length; } catch {}
   const n = c => c ? ` <span class="count">${c}</span>` : "";
-  $("#nav").innerHTML = link("find", "Find a connoisseur") + (me ? link("sessions", "Sessions", n(asks)) + link("messages", "Messages", n(unread)) + link("profile", "Profile") + (admin ? link("admin", "Review desk") : "") + `<button class="link" data-act="logout">Sign out</button>` : link("login", "Sign in") + `<a class="btn" href="#join">Sign up</a>`);
+  $("#nav").innerHTML = link("find", "Find a specialist") + (me ? link("sessions", "Sessions", n(asks)) + link("messages", "Messages", n(unread)) + link("profile", "Profile") + (admin ? link("admin", "Review desk") : "") + `<button class="link" data-act="logout">Sign out</button>` : link("login", "Sign in") + `<a class="btn" href="#join">Sign up</a>`);
   if (store.preview) { const s = $("#as"); if (s) s.value = ["c1", "s1", "a1"].includes(me?.id) ? me.id : ""; }
 }
 
@@ -321,7 +321,7 @@ addEventListener("hashchange", async () => { await render(); scrollTo(0, 0); vie
   if (store.preview && /(^|\.)cashmerecuddle\.com$/.test(location.hostname)) { view.innerHTML = `<div class="wrap"><h1>Opening soon</h1><p>Our members area is almost ready. <a href="/">Book a session in Las Vegas</a></p></div>`; return; }
   if (store.preview) {
     $("#preview").hidden = false;
-    $("#preview").innerHTML = `<span>Preview with sample members. Nothing is sent.</span><label for="as" style="color:#fff">View as</label><select id="as"><option value="">Visitor</option><option value="c1">Sam, a cuddlee</option><option value="s1">Marisol, a connoisseur</option><option value="a1">Site owner</option></select><button class="link" data-act="reset" style="color:#fff">Start over</button>`;
+    $("#preview").innerHTML = `<span>Preview with sample members. Nothing is sent.</span><label for="as" style="color:#fff">View as</label><select id="as"><option value="">Visitor</option><option value="c1">Sam, a cuddlee</option><option value="s1">Marisol, a specialist</option><option value="a1">Site owner</option></select><button class="link" data-act="reset" style="color:#fff">Start over</button>`;
   }
   try { await store.init(page => location.hash = page); } catch (e) { view.innerHTML = `<div class="wrap"><p>${esc(e.message)}</p></div>`; return; }
   render();
