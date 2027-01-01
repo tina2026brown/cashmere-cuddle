@@ -1,4 +1,4 @@
-// The homepage's sign up, sign in and sign out.
+// The homepage's sign in and sign out. Signing up happens at members/#join.
 // Accounts live in Supabase and are shared with the members area, so this uses
 // the same code: members/js/store-live.js
 const settings = window.CASHMERE;
@@ -34,25 +34,6 @@ function showMessage(title, text, profileLink = false) {
 
 // What each form does when it's sent
 const actions = {
-  async signUp(form) {
-    const email = form.email.value.trim();
-    const result = await store.signUp({
-      role: "cuddlee",
-      display_name: form.username.value.trim(),
-      email,
-      password: form.password.value,
-    });
-    if (result.ready) {
-      await showMember();
-      showMessage(
-        "Welcome! One more step",
-        "You must complete your profile and save it before it becomes active.",
-        true,
-      );
-    } else {
-      showMessage("Check your email", `We sent a link to ${email}. Open it to confirm your account, then complete your profile.`);
-    }
-  },
   async logIn(form) {
     await store.logIn(form.username.value, form.password.value);
     const member = await showMember();
@@ -67,7 +48,7 @@ const actions = {
   },
 };
 
-// Buttons that open a pop-up form, such as data-open="signup-dialog"
+// Buttons that open a pop-up form, such as data-open="signin-dialog"
 document.querySelectorAll("[data-open]").forEach((button) => {
   button.addEventListener("click", () => {
     if (accountsOpen) openDialog(button.dataset.open);

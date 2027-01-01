@@ -26,12 +26,12 @@
 </head>
 
 <body>
-
+  
   <!-- Upper right corner: js/account.js switches between these two -->
   <div class="account-bar">
     <div id="signed-out">
       <button type="button" class="account-btn account-btn-light" data-open="signin-dialog">Sign in</button>
-      <button type="button" class="account-btn" data-open="signup-dialog">Sign up</button>
+      <a class="account-btn" href="members/#join">Sign up</a>
     </div>
     <div id="signed-in" hidden>
       <span>Hi, <strong id="member-name"></strong></span>
@@ -58,25 +58,26 @@
     <li><a href="login.html">Login</a></li>
       <li><a href="index.html">Home</a></li>
       <li><a href="sign-up.html">Sign up</a></li>
-      <li><a href="cashmere.2026.cuddle@gmail.com">Contact</a></li>
+      <li><a href="members/#contact">Contact</a></li>
     </ul>
     </nav> -->
   </header>
 
   <div class="launch">
-<p>This website was launched in 2027. Please give it time to build a member base. You may sign up and check back periodically to see it's progression.</p>
-</div><br><br>
+    <p>This website was launched in 2027. Please give it time to build a member base. You may sign up and check back
+      periodically to see it's progression.</p>
+  </div><br><br>
 
-<main class="intro">
+  <main class="intro">
     <h2>Comfort without pressure</h2>
 
-    <p>Cashmere Cuddle offers professional, platonic cuddling for anyone who could use a little more 
-      human connection. Life gets busy, stressful and sometimes lonely. A simple, caring touch can 
+    <p>Cashmere Cuddle offers professional, platonic cuddling for anyone who could use a little more
+      human connection. Life gets busy, stressful and sometimes lonely. A simple, caring touch can
       help you slow down, relax and feel grounded again.</p>
 
-    <p>Every session is strictly non-sexual. You may wear comfortable but appropriate clothing. 
+    <p>Every session is strictly non-sexual. You may wear comfortable but appropriate clothing.
       You're always in control
-      and can pause, adjust or stop at any time. Whether you're dealing with stress, missing   
+      and can pause, adjust or stop at any time. Whether you're dealing with stress, missing
       touch, or just want a quiet
       hour to recharge, you're welcome here. No
       judgment, no awkwardness. Just calm, respectful comfort.
@@ -88,6 +89,7 @@
 
   <footer class="footer">
     <img src="images/cashmere-cuddle-logo.png" alt="Logo" />
+    <p><a href="terms.html">Terms &amp; Conditions</a> | <a href="privacy.html">Privacy Policy</a></p>
     <p>&copy; 2026 Cashmere Cuddle. All Rights Reserved</p>
   </footer>
 
@@ -97,40 +99,6 @@
     <h2 id="message-title"></h2>
     <p id="message-text"></p>
     <p id="message-profile" hidden><a class="account-btn" href="members/#profile">Complete my profile</a></p>
-  </dialog>
-
-  <dialog class="account-dialog booking" id="signup-dialog" aria-labelledby="signup-title">
-    <button type="button" class="close-btn" aria-label="Close">&times;</button>
-    <h2 id="signup-title">Sign up</h2>
-    <form data-action="signUp">
-      <div class="form-group">
-        <label for="signup-username">Username</label>
-        <input type="text" id="signup-username" name="username" autocomplete="username" autocapitalize="none"
-          spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+"
-          title="Letters, numbers and underscores only" required>
-        <small class="hint">3 to 20 letters, numbers or underscores</small>
-      </div>
-      <div class="form-group">
-        <label for="signup-email">Email</label>
-        <input type="email" id="signup-email" name="email" autocomplete="email" required>
-        <small class="hint">Other members never see your email</small>
-      </div>
-      <div class="form-group">
-        <label for="signup-password">Password</label>
-        <input type="password" id="signup-password" name="password" autocomplete="new-password" minlength="8"
-          maxlength="72" required>
-        <small class="hint">At least 8 characters</small>
-      </div>
-      <label class="show-password"><input type="checkbox" data-show> Show password</label>
-      <label class="show-password"><input type="checkbox" name="agreed" required>
-        <span>I'm 18 or older and agree to the <button type="button" class="rules-link"
-            data-rules>rules</button></span></label>
-      <p class="account-error" role="alert"></p>
-      <button type="submit" class="submit-btn">Create account</button>
-    </form>
-    <p class="account-switch">Want to be a paid cuddler? <a href="members/#join-connoisseur">Join as a specialist</a>
-    </p>
-    <p class="account-switch">Already a member? <button type="button" data-open="signin-dialog">Sign in</button></p>
   </dialog>
 
   <dialog class="account-dialog booking" id="signin-dialog" aria-labelledby="signin-title">
@@ -151,7 +119,7 @@
       <button type="submit" class="submit-btn">Sign in</button>
     </form>
     <p class="account-switch"><a href="members/#forgot">Forgot your password?</a></p>
-    <p class="account-switch">New here? <button type="button" data-open="signup-dialog">Sign up</button></p>
+    <p class="account-switch">New here? <a href="members/#join">Sign up</a></p>
   </dialog>
 
   <script src="js/custom.js"></script>
