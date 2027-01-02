@@ -53,7 +53,11 @@ window.liveStore = function ({ supabaseUrl, supabaseKey }) {
       else if (badLink) { history.replaceState(null, "", location.pathname); onRecover("login"); }
       this.badLink = badLink; this.confirmed &&= !badLink && !!user; this.seen();
     },
-    seen() { if (user) sb.rpc("im_online").then(() => {}, () => {}); }, // for "Last online"
+    seen() { // for "Last online", and the times in emails
+      if (!user) return;
+      sb.rpc("im_online").then(() => {}, () => {});
+      sb.rpc("my_time_zone", { zone: Intl.DateTimeFormat().resolvedOptions().timeZone }).then(() => {}, () => {});
+    },
     async me() {
       if (!user) return null;
       const [p, d] = await Promise.all(["profiles", "member_details"].map(t => sb.from(t).select("*").eq("id", user.id).maybeSingle()));

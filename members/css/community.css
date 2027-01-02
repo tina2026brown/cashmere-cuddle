@@ -76,6 +76,9 @@ fieldset{border:0;padding:0;margin:0 0 18px}
 /* People */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:26px 22px}
 .person{text-decoration:none;color:inherit;display:block}
+.pic{position:relative;display:block}
+.spec-tag{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;background:#cfe8fa;color:#17215c;border:1px solid #9cc6e6;border-radius:6px;padding:2px 8px;font:700 .85rem/1.5 Roboto,Arial,sans-serif;white-space:nowrap;pointer-events:none}
+.spec-tag svg{width:16px;height:16px;flex:none}
 .person h3{margin:12px 0 2px}.person p{margin:0}
 .person:hover h3{text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:3px}
 .face{display:block;width:100%;aspect-ratio:1;border-radius:14px;object-fit:cover}
@@ -112,7 +115,8 @@ div.panel-bar{padding:0 10px}
 .mini:hover strong{text-decoration:underline}
 .mini strong{color:var(--navy);margin-top:6px}
 .mini-photo{position:relative;display:block}
-.mini-photo b{position:absolute;right:0;bottom:0;background:var(--navy);color:#fff;font-size:.82rem;padding:2px 9px;border-radius:10px 0 14px 0}
+.mini-photo .spec-tag{left:5px;bottom:5px;font-size:.75rem;padding:1px 6px}.mini-photo .spec-tag svg{width:13px;height:13px}
+.mini-photo b{position:absolute;right:0;top:0;background:var(--navy);color:#fff;font-size:.82rem;padding:2px 9px;border-radius:0 14px 0 10px}
 .pager{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px}.pager button{padding:0 1rem;font-size:1.3rem}.pager button:disabled{cursor:default;opacity:.35}
 .social{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px}.social>div{display:grid;gap:12px;align-content:start;justify-items:center}
 .topics{list-style:none;margin:0;padding:0}

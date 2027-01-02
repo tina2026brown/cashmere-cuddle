@@ -21,7 +21,9 @@ const face = (p, cls = "face") => p.photo ? `<img class="${cls}" src="${esc(p.ph
 const field = (label, id, html, hint = "") => `<div class="field"><label for="${id}">${label}</label>${html}${hint ? `<small>${hint}</small>` : ""}</div>`;
 const input = (id, more = "") => `<input id="${id}" name="${id}" ${more}>`;
 const options = (list, chosen) => list.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(chosen) ? "selected" : ""}>${esc(t)}</option>`).join("");
-const card = p => `<a class="person" href="#c-${esc(p.id)}">${face(p)}<h3>${esc(p.display_name)}</h3><p>${place(p)}${p.away >= 1 ? `, about ${Math.round(p.away)} ${Math.round(p.away) === 1 ? "mile" : "miles"} away` : ""}</p>${p.role === "connoisseur" ? `<p>${scoreLine(p)}</p><p><strong>$${+p.rate}/hour</strong></p>` : "<p>Member</p>"}</a>`;
+// A specialist's photo carries a small label with a diamond and how many impressions they have
+const specTag = p => { const n = p.impressions_count || 0; return p.role !== "connoisseur" || p.status === "pending" ? "" : `<span class="spec-tag">Specialist ${gem(1)}<span aria-hidden="true">${n}</span><span class="sr">, ${n} ${n === 1 ? "impression" : "impressions"}</span></span>`; };
+const card = p => `<a class="person" href="#c-${esc(p.id)}"><span class="pic">${face(p)}${specTag(p)}</span><h3>${esc(p.display_name)}</h3><p>${place(p)}${p.away >= 1 ? `, about ${Math.round(p.away)} ${Math.round(p.away) === 1 ? "mile" : "miles"} away` : ""}</p>${p.role === "connoisseur" ? `<p>${scoreLine(p)}</p><p><strong>$${+p.rate}/hour</strong></p>` : "<p>Member</p>"}</a>`;
 const sampleNote = () => store.preview ? `<p class="small">These members and impressions are samples.</p>` : "";
 const byScore = (a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.impressions_count || 0) - (a.impressions_count || 0);
 const pct = +(cfg.commission * 100).toFixed(2) + "%";
@@ -50,10 +52,13 @@ const ETHNICITIES = ["Black", "Asian", "White", "Indian", "Hispanic/Latino", "Mi
 // The facts on a profile, in order: name, label, and the choices (none means a text box)
 const HEIGHTS = Array.from({ length: 31 }, (_, i) => `${Math.floor((54 + i) / 12)}' ${(54 + i) % 12}"`);
 const FACTS = [
-  ["gender", "Gender", ["Woman", "Man", "Other"]], ["status", "Status", ["Single", "In a relationship", "Married", "Divorced", "Widowed"]],
+  ["gender", "Gender", ["Male", "Female", "Other"]], ["status", "Status", ["Single", "In a relationship", "Married", "Divorced", "Widowed"]],
   ["city2", "Second location"], ["music", "Favorite music genre"], ["height", "Height", HEIGHTS],
-  ["body", "Body type", ["Slim", "Average", "Athletic", "Curvy", "Plus size"]], ["pets", "Pets"],
-  ["drinks", "Drinks", ["No", "Socially", "Regularly"]], ["smokes", "Smokes", ["No", "Sometimes", "Yes"]], ["job", "Profession"]];
+  ["body", "Body type", ["Slim", "Average", "Athletic", "Muscular", "Curvy", "Plus size"]], ["pets", "Pets"],
+  ["drinks", "Drinks", ["No", "Socially", "Regularly"]], ["smokes", "Smokes", ["No", "Sometimes", "Yes"]], ["job", "Profession"],
+  ["horoscope", "Horoscope sign", ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]]];
+// Answers saved before the choices were renamed
+const genderOf = f => ({ Woman: "Female", Man: "Male" })[f?.gender] || f?.gender || "";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], TIMES = ["Morning", "Afternoon", "Evening", "Night"];
 const ageOf = born => { if (!born) return null; const [y, m, d] = born.split("-").map(Number), n = new Date(); return n.getFullYear() - y - (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d) ? 1 : 0); };
 const ago = iso => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 6e4)), say = (n, w) => `${n} ${w}${n === 1 ? "" : "s"} ago`; return m < 1 ? "Just now" : m < 60 ? say(m, "minute") : m < 1440 ? say(Math.floor(m / 60), "hour") : m < 43200 ? say(Math.floor(m / 1440), "day") : month(iso); };
@@ -64,14 +69,14 @@ const factList = p => {
   const f = (me && p.facts) || {}, label = Object.fromEntries(FACTS), row = k => [label[k], f[k]];
   return `<dl class="facts-grid">${[["Last online", lastOnline(p.seen_days)], ["Joined", p.created_at && month(p.created_at)], ["Location", [p.city, p.state].filter(Boolean).join(", ")], ["Second location", p.city2],
     ["Can be", canBe(p)], ["Days available", f.days], ["Times available", f.times], ["Schedule notes", p.hours], ["Ethnicity", me && p.ethnicity],
-    row("status"), row("height"), row("body"), row("music"), row("pets"), row("drinks"), row("smokes"), row("job")]
+    row("status"), row("height"), row("body"), row("music"), row("pets"), row("drinks"), row("smokes"), row("job"), row("horoscope")]
     .filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>${me ? "" : `<p class="small"><a href="#login">Sign in</a> to see more facts.</p>`}`;
 };
 
-const everyone = () => me ? "all" : "specialists"; // visitors only see specialists
+const START_WHO = "specialists"; // Find a specialist starts with specialists only. Signed-in members can change it in the search.
 // Who fits a search. v holds the values from the form on Find a specialist.
 async function match(all, v) {
-  const who = v.who || everyone(), ages = [v.age_min, v.age_max].map(Number);
+  const who = v.who || START_WHO, ages = [v.age_min, v.age_max].map(Number);
   if (ages[0] && ages[1]) ages.sort((a, b) => a - b); // in case min and max are swapped
   const top = ages[1] === 80 ? 0 : ages[1]; // 80 means 80 and over
   let note = "", list = all.filter(p => (who === "all" || (who === "specialists") === (p.role === "connoisseur"))
@@ -107,7 +112,7 @@ const ended = b => +new Date(b.starts_at) + b.hours * 36e5 < Date.now();
 const nameLink = p => p.can_open ? `<a href="#c-${esc(p.author || p.id)}">${esc(p.display_name)}</a>` : `<strong>${esc(p.display_name)}</strong>`;
 const topicRow = t => `<li><div><a href="#topic-${esc(t.id)}">${esc(t.title)}</a> <span>by ${nameLink(t)}</span></div><small>${t.replies} ${t.replies === 1 ? "reply" : "replies"}, ${ago(t.last_at)}</small></li>`;
 const personRow = (p, when, open = true) => { const inside = `${face(p, "tiny")}<div><strong>${esc(p.display_name)}</strong><p>${[p.age, place(p)].filter(Boolean).join(", ")}</p></div><small>${when}</small>`; return open ? `<a class="thread" href="#c-${esc(p.id)}">${inside}</a>` : `<div class="thread">${inside}</div>`; };
-const miniCard = p => `<a class="mini" href="#c-${esc(p.id)}"><span class="mini-photo">${face(p)}${p.role === "connoisseur" ? `<b>$${+p.rate}/hr</b>` : ""}</span><strong>${esc(p.display_name)}${p.age ? ` · ${p.age}` : ""}</strong><small>${place(p)}</small></a>`;
+const miniCard = p => `<a class="mini" href="#c-${esc(p.id)}"><span class="mini-photo">${face(p)}${specTag(p)}${p.role === "connoisseur" ? `<b>$${+p.rate}/hr</b>` : ""}</span><strong>${esc(p.display_name)}${p.age ? ` · ${p.age}` : ""}</strong><small>${place(p)}</small></a>`;
 
 const pages = {
   // What members see first after signing in
@@ -208,13 +213,13 @@ const pages = {
     if (start.where != null) lastSearch = { city: start.where };
     const all = await store.members(), full = store.full;
     after = () => {
-      const f = $("#filters"), change = $("#change"), used = () => Object.entries(lastSearch).some(([k, v]) => v && !(k === "who" && v === everyone()));
+      const f = $("#filters"), change = $("#change"), used = () => Object.entries(lastSearch).some(([k, v]) => v && !(k === "who" && v === START_WHO));
       const fill = () => { f.reset(); for (const [k, v] of Object.entries(lastSearch)) if (f.elements[k]) f.elements[k].value = v; };
       const panel = open => { f.hidden = !open; change.hidden = open; };
       const draw = async () => {
         const { list, note } = await match(all, lastSearch);
         if (!f.isConnected) return;
-        const what = (lastSearch.who || everyone()) === "specialists" ? ["specialist", "specialists"] : ["member", "members"];
+        const what = (lastSearch.who || START_WHO) === "specialists" ? ["specialist", "specialists"] : ["member", "members"];
         $("#results").innerHTML = `<p class="row"><span>${list.length ? `${list.length} ${what[list.length === 1 ? 0 : 1]}` : `No ${what[1]} match. Try fewer filters${lastSearch.miles ? " or more miles" : ""}.`}</span>${used() ? `<button type="button" class="link" id="clear">Clear filters</button>` : ""}</p>${note ? `<p>${esc(note)}</p>` : ""}<div class="grid">${list.map(card).join("")}</div>`;
       };
       const run = () => draw().catch(err => toast(err.message));
@@ -234,11 +239,11 @@ const pages = {
     const ages = Array.from({ length: 32 }, (_, i) => 18 + i * 2).map(n => [n, n === 80 ? "80+" : n]), lock = me ? "" : "disabled", locked = me ? "" : "Sign in to use this filter.";
     return `<div class="wrap"><h1>Find a specialist</h1>${sampleNote()}<button type="button" class="quiet" id="change" hidden>Change search</button>
     <form id="filters" class="finder"><h2>New search</h2><div class="finder-rows">
-      ${field("City", "city", input("city", `maxlength="80" placeholder="Las Vegas, NV" autocomplete="address-level2"`))}
+      ${field("City", "city", input("city", `maxlength="80" placeholder="City, state" autocomplete="address-level2"`))}
       ${field("Miles willing to travel", "miles", input("miles", `type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="25"`))}
       ${field("Cuddle site", "site", pick("site", [...any, ["can_host", "Host"], ["can_travel", "Guest"]]), "Host: at their place. Guest: they come to you.")}
       ${full ? `${field("Last online", "seen", pick("seen", [...any, [0, "Today"], [7, "A week ago"], [31, "A month ago"], [366, "A year ago"]]))}
-      ${field("Specialist", "who", pick("who", [["specialists", "Specialists only"], ["others", "No specialists"], ["all", "All cuddlers"]], lock, everyone()), locked)}
+      ${field("Specialist", "who", pick("who", [["specialists", "Specialists only"], ["others", "No specialists"], ["all", "All cuddlers"]], lock, START_WHO), locked)}
       <div class="field" role="group" aria-labelledby="age-label"><span class="label" id="age-label">Age range</span><div class="ages">${pick("age_min", [["", "Min"], ...ages], `aria-label="Minimum age"`)}<span>to</span>${pick("age_max", [["", "Max"], ...ages], `aria-label="Maximum age"`)}</div></div>
       ${field("Orientation", "orientation", pick("orientation", same(ORIENTATIONS), lock), locked)}` : ""}
       ${field("Hourly rate", "rate", pick("rate", [...any, [90, "Up to $90"], [120, "Up to $120"], [150, "Up to $150"], [200, "Up to $200"]]))}
@@ -269,18 +274,19 @@ const pages = {
     const d = new Date(Date.now() + 864e5), min = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
     const places = [p.can_host && ["host", `${p.display_name}'s place`], p.can_travel && ["travel", "Your place"]].filter(Boolean);
     const badge = !spec ? "Member" : p.status === "pending" ? "Waiting for approval" : "Specialist";
-    return `<div class="wrap"><section class="sheet"><div class="sheet-top">${photos.length ? `<button type="button" class="photo-main" data-photo="0" aria-label="Open photos of ${esc(p.display_name)}">${face(p)}</button>` : face(p)}<div>
+    const notice = mine && { suspended: "<strong>Your account is suspended.</strong> Email us if you think this is a mistake.", paused: `<strong>Your account is suspended until your commission is paid.</strong> <a href="#sessions">Pay on your Sessions page.</a>` }[p.status];
+    return `<div class="wrap">${notice ? `<p class="rope">${notice}</p>` : ""}<section class="sheet"><div class="sheet-top"><div class="pic">${photos.length ? `<button type="button" class="photo-main" data-photo="0" aria-label="Open photos of ${esc(p.display_name)}">${face(p)}</button>` : face(p)}${specTag(p)}</div><div>
         <h1>${esc(p.display_name)} <span class="badge ${p.status === "pending" ? "requested" : "accepted"}">${badge}</span></h1>
-        <p class="tagline">${[p.age, me && esc(p.facts?.gender), place(p)].filter(Boolean).join(" · ")}</p>
+        <p class="tagline">${[p.age, me && esc(genderOf(p.facts)), place(p)].filter(Boolean).join(" · ")}</p>
         ${lastOnline(p.seen_days) ? `<p class="seen">Last online: <strong>${lastOnline(p.seen_days)}</strong></p>` : ""}
         ${spec ? `<p>${scoreLine(p)}</p><p class="total">$${+p.rate}/hour</p>` : ""}
-        <div class="row">${mine ? `<a class="btn" href="#profile">Edit profile</a>` : `<a class="btn" href="#${me ? "chat-" + esc(id) : "login"}">${me ? "Message me" : "Sign in to message me"}</a>${spec && me && p.status === "approved" && places.length ? `<button type="button" class="quiet" onclick="document.querySelector('#book').scrollIntoView({behavior:'smooth'})">Request a session</button>` : ""}${spec && saved ? favButton(id, saved.includes(id)) : ""}`}</div></div></div>
+        <div class="row">${mine ? `<a class="btn" href="#edit">Edit profile</a>` : `<a class="btn" href="#${me ? "chat-" + esc(id) : "login"}">${me ? "Message me" : "Sign in to message me"}</a>${spec && me && p.status === "approved" && places.length ? `<button type="button" class="quiet" onclick="document.querySelector('#book').scrollIntoView({behavior:'smooth'})">Request a session</button>` : ""}${spec && saved ? favButton(id, saved.includes(id)) : ""}`}</div></div></div>
       ${photos.length > 1 ? `<div class="gallery" role="group" aria-label="Photos">${photos.map((x, i) => `<button type="button" data-photo="${i}" aria-label="Open photo ${i + 1} of ${photos.length}"><img src="${esc(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
       ${spec ? `<div class="tabs" role="tablist" aria-label="Profile"><button type="button" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="true">About</button><button type="button" role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" tabindex="-1">Reviews (${list.length})</button></div>` : ""}
-      <div class="sheet-body" id="panel-about" ${spec ? 'role="tabpanel" aria-labelledby="tab-about"' : ""}><div><h2>About me</h2><p style="white-space:pre-line">${esc(p.about) || "No introduction yet."}</p></div><div><h2>Facts</h2>${factList(p)}</div></div>
+      <div class="sheet-body" id="panel-about" ${spec ? 'role="tabpanel" aria-labelledby="tab-about"' : ""}><div><h2>About me</h2><p style="white-space:pre-line">${esc(p.about) || "No introduction yet."}</p>${me && p.facts?.hobbies ? `<h2>Hobbies and interests</h2><p style="white-space:pre-line;overflow-wrap:anywhere">${esc(p.facts.hobbies)}</p>` : ""}</div><div><h2>Facts</h2>${factList(p)}</div></div>
       ${spec ? `<div id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" hidden><h2>Reviews</h2>${list.length ? `<p class="total">${gems(p.score, 26)} ${(+p.score).toFixed(1)} out of 5</p>` : ""}${list.map(i => `<div class="item">${gems(i.diamonds)}${i.words ? `<p>${esc(i.words)}</p>` : ""}<p class="small">${i.username ? `<strong>${esc(i.username)}</strong>, ` : "From a booked session, "}${month(i.created_at)}</p></div>`).join("") || "<p>No reviews yet. They appear here after a session.</p>"}</div>` : ""}</section>
-      ${!spec ? `${mine ? `<p>${!p.listed ? "Your profile is hidden. To let people find you, change “Who can see my profile” on your profile." : p.public ? "Everyone can see your profile. This is how signed-in members see it. Visitors see fewer facts." : "This is how signed-in members see your profile. Visitors can't see it."}</p>` : me ? safety(p) : ""}</div>` : `<div class="booking">
-      <aside class="rope" id="book">${mine ? `<h2>This is you</h2><p>${p.status === "pending" ? "Your profile is waiting for review, so only you can see it." : "This is how cuddlees see your profile."}</p><a class="btn" href="#profile">Edit profile</a>` :
+      ${!spec ? `${mine ? `<p>${!p.listed ? "Your profile is hidden. To let people find you, choose “Edit profile” and change “Who can see my profile.”" : p.public ? "Everyone can see your profile. This is how signed-in members see it. Visitors see fewer facts." : "This is how signed-in members see your profile. Visitors can't see it."}</p>` : me ? safety(p) : ""}</div>` : `<div class="booking">
+      <aside class="rope" id="book">${mine ? `<h2>This is you</h2><p>${p.status === "pending" ? "Your profile is waiting for review, so only you can see it." : "This is how cuddlees see your profile."}</p><a class="btn" href="#edit">Edit profile</a>` :
       p.status !== "approved" ? "<p>This specialist isn't taking bookings.</p>" :
       !me ? `<h2>Book ${esc(p.display_name)}</h2><p>Sign up free to send a message or request a session.</p><div class="row"><a class="btn" href="#join">Sign up</a><a class="btn quiet" href="#login">Sign in</a></div>` :
       !places.length ? `<h2>Book ${esc(p.display_name)}</h2><p>Send a message to agree on where to meet.</p><a class="btn" href="#chat-${esc(p.id)}">Message</a>` :
@@ -370,10 +376,13 @@ const pages = {
       <div id="log" tabindex="0" aria-label="Conversation">${first}</div><form data-form="chat" data-id="${esc(id)}">${field("Message", "body", `<textarea id="body" name="body" rows="3" maxlength="2000" required></textarea>`)}<button>Send</button></form>${safety(p)}</div>`;
   },
 
-  async profile() {
+  // Your own page as others see it. Until it's finished, the form shows instead.
+  async profile() { return !me ? pages.login() : profileDone(me) && !undecided() ? pages.connoisseur(me.id) : pages.edit(); },
+
+  async edit() {
     if (!me) return pages.login();
     const c = me.role === "connoisseur", bank = c ? await store.bank() : null;
-    return `<div class="wrap narrow"><h1>Your profile</h1>${profileDone(me) ? "" : `<p class="rope"><strong>Your profile isn't active yet.</strong> Fill in your ${c ? "city, state and introduction, and agree to the commission terms" : "city and state"} below, then choose Save profile.</p>`}${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> <a href="#sessions">Pay on your Sessions page.</a> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}
+    return `<div class="wrap narrow"><h1>Edit your profile</h1>${profileDone(me) ? "" : `<p class="rope"><strong>Your profile isn't active yet.</strong> Fill in your ${c ? "city, state and introduction, and agree to the commission terms" : "city and state"} below, then choose Save profile.</p>`}${c && me.status === "pending" ? "<p><strong>Waiting for review.</strong> Add a photo and an introduction now. Cuddlees will see you once you're approved.</p>" : ""}${me.status === "suspended" ? "<p><strong>Your account is suspended.</strong> Email us if you think this is a mistake.</p>" : ""}${me.status === "paused" ? `<p class="rope"><strong>Your account is suspended until your commission is paid.</strong> <a href="#sessions">Pay on your Sessions page.</a> You're hidden from search and can't accept new sessions. Sessions you already accepted are still on.</p>` : ""}
       <div id="photos">${photoBox(await store.photos(me))}</div>
       ${bankBox(bank)}
       <form data-form="profile">${field("Username", "display_name", input("display_name", `required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscores only" value="${esc(me.display_name)}"`))}
@@ -383,7 +392,7 @@ const pages = {
       <label class="check"><input type="checkbox" name="can_host" ${me.can_host ? "checked" : ""}><span>I can host at my place</span></label><label class="check"><input type="checkbox" name="can_travel" ${me.can_travel ? "checked" : ""}><span>I can travel to ${c ? "cuddlees" : "others"}</span></label>
       ${me.details ? searchDetails(c) : ""}
       ${c ? me.terms_agreed_at ? `<p class="small">You agreed to the <button type="button" class="link rules-link" data-terms>commission terms</button> on ${longDay(me.terms_agreed_at)}.</p>` : `<label class="check"><input type="checkbox" name="terms" required><span>I agree to the <button type="button" class="link rules-link" data-terms>commission terms</button>: ${pct} of each session, paid on Cash App within 48 hours of our request.</span></label>` : ""}
-      <p class="row"><button>Save profile</button><a href="#c-${esc(me.id)}">See your profile</a></p></form>
+      <p class="row"><button>Save profile</button><a href="#c-${esc(me.id)}">View your profile</a></p></form>
       <div class="item"><button class="link" data-act="delete" data-sure="Yes, delete everything">Delete my account</button><p class="small">This removes your profile, messages and sessions for good.</p></div></div>`;
   },
 
@@ -421,11 +430,12 @@ const visibleField = d => {
   return field("Who can see my profile", "visible", `<select id="visible" name="visible">${options([["everyone", "Everyone, even without an account"], ["members", "Signed-in members only"], ["hidden", "Hide my profile"]], seen)}</select>`, "Everyone: anyone on the internet can see your username, main photo, introduction, city, age and when you were last online. Someone you blocked could still see it while signed out. You can change this at any time.");
 };
 const moreDetails = d => {
-  const facts = d.facts || {}, pick = (id, list) => `<select id="${id}" name="${id}">${options([["", "Prefer not to say"], ...list.map(x => [x, x])], d[id] || "")}</select>`;
+  const facts = { ...d.facts, gender: genderOf(d.facts) }, pick = (id, list) => `<select id="${id}" name="${id}">${options([["", "Prefer not to say"], ...list.map(x => [x, x])], d[id] || "")}</select>`;
   return `<fieldset style="margin-top:22px"><legend>More about you (optional)</legend><p class="hint">Signed-in members see these on your profile. Visitors only see your age and second location. Blank answers are left out.</p>
       ${field("Date of birth", "birth_date", input("birth_date", `type="date" value="${esc(d.birth_date)}" autocomplete="bday"`), "Your profile shows your age, never your birthday.")}
       <div class="two">${field("Orientation", "orientation", pick("orientation", ORIENTATIONS), "Used for search only. It isn't shown on your profile, but signed-in members can search by it.")}${field("Ethnicity", "ethnicity", pick("ethnicity", ETHNICITIES))}</div>
       <div class="two">${FACTS.map(([id, label, list]) => field(label, "f_" + id, list ? `<select id="f_${id}" name="f_${id}">${options([["", "Prefer not to say"], ...list.map(x => [x, x])], facts[id] || "")}</select>` : input("f_" + id, `maxlength="80" value="${esc(facts[id])}" ${id === "city2" ? 'placeholder="Los Angeles, CA"' : ""}`))).join("")}</div>
+      ${field("Hobbies and interests", "f_hobbies", `<textarea id="f_hobbies" name="f_hobbies" rows="4" maxlength="500" placeholder="Hiking, cooking, old movies, board games">${esc(facts.hobbies)}</textarea>`)}
       ${ticks("Days available", "day", DAYS, facts.days)}${ticks("Times available", "time", TIMES, facts.times)}
       <p class="small">When you open someone's page, your username appears in their Visitors list.</p></fieldset>`;
 };
@@ -482,7 +492,7 @@ const tellOwner = p => { if (live) fetch("/", { method: "POST", headers: { "Cont
 /* ---------- What forms do ---------- */
 // The optional answers, and who can see the profile
 const detailsFrom = f => ({ birth_date: f.birth_date || null, orientation: f.orientation || null, ethnicity: f.ethnicity || null, listed: ["everyone", "members"].includes(f.visible), public: f.visible === "everyone",
-  facts: { ...Object.fromEntries(FACTS.map(([k]) => [k, (f["f_" + k] || "").trim()])), days: DAYS.filter(x => f["day_" + x]).join(", "), times: TIMES.filter(x => f["time_" + x]).join(", ") } });
+  facts: { ...Object.fromEntries(FACTS.map(([k]) => [k, (f["f_" + k] || "").trim()])), hobbies: (f.f_hobbies || "").trim(), days: DAYS.filter(x => f["day_" + x]).join(", "), times: TIMES.filter(x => f["time_" + x]).join(", ") } });
 const forms = {
   async search(f) { searchFor = f; go("find"); },
   // The account and the profile are filled in together. The profile waits until the email is confirmed.
@@ -527,7 +537,7 @@ const forms = {
     const newlyDone = me.role === "connoisseur" && me.status === "pending" && !profileDone(me);
     if (me.details) await store.saveDetails(detailsFrom(f));
     await store.saveProfile(out); if (f.terms) await store.agreeTerms(); if (newlyDone) tellOwner(out);
-    toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); render();
+    toast(me.role === "cuddlee" ? "Profile saved. Your profile is active." : me.status === "pending" ? "Profile saved. We'll review it before it goes live." : "Profile saved."); go("profile");
   },
   async report(f, id) { await store.report(id, f.reason, f.details); toast("Report sent. We'll look into it."); render(); }
 };
@@ -554,11 +564,12 @@ const acts = {
   async reset() { store.reset(); go("home"); return true; }
 };
 let searchFor = {}, lastSearch = {}, after = null, reminded = false;
+// A cuddlee who hasn't saved since they could choose who sees their profile
+const undecided = () => me?.role === "cuddlee" && me.details?.listed_chosen === false;
 const needProfile = () => { if (!profileDone(me)) throw Error("Complete and save your profile first. Open Profile in the menu."); };
 // Greets new members after they confirm their email, and once per visit until the profile is saved
 function remindProfile(name) {
-  const undecided = me?.role === "cuddlee" && me.details?.listed_chosen === false; // hasn't saved since members became searchable
-  if (!me || (profileDone(me) && !undecided) || reminded || ["profile", "newpass", "rules", "terms", "contact"].includes(name)) return;
+  if (!me || (profileDone(me) && !undecided()) || reminded || ["profile", "edit", "newpass", "rules", "terms", "contact"].includes(name)) return;
   reminded = true;
   $("#finish-title").textContent = profileDone(me) ? "Choose who can see your profile" : "Welcome! One more step";
   $("#finish-text").textContent = profileDone(me) ? "Open your profile, choose who can see it, and save. It can be everyone, signed-in members only, or no one." : me.role === "connoisseur" ? "You must complete your profile and save it before it can become active. We then review it before cuddlees can see you."
@@ -575,14 +586,14 @@ async function render() {
     me = await store.me(); admin = await store.isAdmin();
     html = name.startsWith("c-") ? await pages.connoisseur(name.slice(2)) : name.startsWith("topic-") ? await pages.topic(name.slice(6)) : name.startsWith("chat-") ? await pages.chat(name.slice(5)) :
       name === "join-connoisseur" ? await pages.join("connoisseur") : name === "find" ? await pages.find(0, searchFor) :
-      ["home", "join", "login", "forgot", "newpass", "sessions", "messages", "favorites", "visitors", "members", "forum", "newtopic", "contact", "profile", "rules", "terms", "admin"].includes(name) ? await pages[name]() : await pages.home();
+      ["home", "join", "login", "forgot", "newpass", "sessions", "messages", "favorites", "visitors", "members", "forum", "newtopic", "contact", "profile", "edit", "rules", "terms", "admin"].includes(name) ? await pages[name]() : await pages.home();
   } catch (e) { html = `<div class="wrap"><h1>This page didn't load</h1><p>${esc(e.message)}</p><button data-act="retry">Try again</button></div>`; after = null; }
   if (mine !== turn) return;
   if (name === "find") searchFor = {};
   view.innerHTML = html; after?.(); drawNav(name); remindProfile(name);
 }
 async function drawNav(name) {
-  const link = (to, text, extra = "") => `<a href="#${to}" ${name === to ? 'aria-current="page"' : ""}>${text}${extra}</a>`;
+  const link = (to, text, extra = "") => `<a href="#${to}" ${name === to || (to === "profile" && me && ["edit", "c-" + me.id].includes(name)) ? 'aria-current="page"' : ""}>${text}${extra}</a>`;
   let unread = 0, asks = 0;
   if (me) try { unread = new Set((await store.messages()).filter(m => m.recipient === me.id && !m.read_at).map(m => m.sender)).size; asks = (await store.bookings()).filter(b => b.connoisseur === me.id && b.status === "requested" && !ended(b)).length; } catch {}
   const n = c => c ? ` <span class="count">${c}</span>` : "";
@@ -620,7 +631,7 @@ addEventListener("hashchange", async () => { await render(); scrollTo(0, 0); vie
 
 (async () => {
   // Never show sample members on the real domain
-  if (store.preview && /(^|\.)cashmerecuddle\.com$/.test(location.hostname)) { view.innerHTML = `<div class="wrap"><h1>Opening soon</h1><p>Our members area is almost ready. <a href="/">Book a session in Las Vegas</a></p></div>`; return; }
+  if (store.preview && /(^|\.)cashmerecuddle\.com$/.test(location.hostname)) { view.innerHTML = `<div class="wrap"><h1>Opening soon</h1><p>Our members area is almost ready. <a href="/">Back to the homepage</a></p></div>`; return; }
   if (store.preview) {
     $("#preview").hidden = false;
     $("#preview").innerHTML = `<span>Preview with sample members. Nothing is sent.</span><label for="as" style="color:#fff">View as</label><select id="as"><option value="">Visitor</option><option value="c1">Sam, a cuddlee</option><option value="s1">Marisol, a specialist</option><option value="a1">Site owner</option></select><button class="link" data-act="reset" style="color:#fff">Start over</button>`;
